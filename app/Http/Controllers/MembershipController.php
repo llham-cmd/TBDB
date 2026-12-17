@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -11,21 +10,25 @@ class MembershipController extends Controller
 {
     public function index()
     {
-        $user = Auth::user();
-
-        // Fallback data sementara jika user belum login
-        $level      = $user->Tipe_Membership ?? 'Bronze';
-        $poin       = (int) ($user->Poin_Loyalitas ?? 0);
-        $totalTrx   = 0;
-
-        if ($user) {
-            $totalTrx = DB::table('pemesanan')
-                ->where('ID_User', $user->ID_User ?? $user->id)
-                ->where('Status_Pembayaran', 'Lunas')
-                ->sum('Total_Harga');
+        $userId = session('user_id');
+        if (!$userId) {
+            return redirect()->route('login')->with('success', 'Silakan login terlebih dahulu.');
         }
 
-        // Ambil daftar voucher jika tabel voucher sudah ada
+        $user = DB::table('users')->where('ID_User', $userId)->first();
+
+        // Jika kolom Tipe_Membership kosong/NULL (belum daftar member), arahkan ke halaman daftar
+        if (!$user || empty($user->Tipe_Membership)) {
+            return redirect()->route('membership.daftar');
+        }
+
+        $level    = $user->Tipe_Membership;
+        $poin     = (int) ($user->Poin_Loyalitas ?? 0);
+        $totalTrx = DB::table('pemesanan')
+            ->where('ID_User', $userId)
+            ->where('Status_Pembayaran', 'Lunas')
+            ->sum('Total_Harga');
+
         $vouchers = collect();
         if (Schema::hasTable('voucher')) {
             $vouchers = DB::table('voucher')->get();
@@ -36,12 +39,23 @@ class MembershipController extends Controller
 
     public function daftar()
     {
-        $user = Auth::user();
+        $userId = session('user_id');
+        if (!$userId) {
+            return redirect()->route('login')->with('success', 'Silakan login terlebih dahulu.');
+        }
+
+        $user = DB::table('users')->where('ID_User', $userId)->first();
+
         return view('customer.membership-daftar', compact('user'));
     }
 
     public function storeDaftar(Request $request)
     {
+        $userId = session('user_id');
+        if (!$userId) {
+            return redirect()->route('login');
+        }
+
         $request->validate([
             'nama'   => 'required|string|max:100',
             'email'  => 'required|email',
@@ -52,17 +66,15 @@ class MembershipController extends Controller
             'setuju.accepted'      => 'Anda wajib menyetujui syarat dan ketentuan keanggotaan.',
         ]);
 
-        // Jika user sedang login & tabel user punya kolom Tipe_Membership
-        $user = Auth::user();
-        if ($user && Schema::hasColumn('user', 'Tipe_Membership')) {
-            DB::table('user')
-                ->where('ID_User', $user->ID_User ?? $user->id)
-                ->update([
-                    'Nama'            => $request->nama,
-                    'No_HP'           => $request->no_hp,
-                    'Tipe_Membership' => 'Bronze',
-                ]);
-        }
+        // Daftarkan sebagai level awal Bronze
+        DB::table('users')
+            ->where('ID_User', $userId)
+            ->update([
+                'Nama'            => $request->nama,
+                'No_HP'           => $request->no_hp,
+                'Tipe_Membership' => 'Bronze',
+                'updated_at'      => now(),
+            ]);
 
         return redirect()->route('membership.index')
             ->with('success', 'Selamat! Anda berhasil terdaftar sebagai Member Bronze.');
@@ -70,16 +82,18 @@ class MembershipController extends Controller
 
     public function klaimVoucher($id)
     {
-        $user = Auth::user();
-        if (!$user) {
-            return back()->with('error', 'Silakan login terlebih dahulu untuk mengklaim voucher.');
+        $userId = session('user_id');
+        if (!$userId) {
+            return redirect()->route('login');
         }
 
         if (!Schema::hasTable('voucher')) {
             return back()->with('error', 'Tabel voucher belum tersedia.');
         }
 
+        $user    = DB::table('users')->where('ID_User', $userId)->first();
         $voucher = DB::table('voucher')->where('ID_Voucher', $id)->first();
+
         if (!$voucher) {
             return back()->with('error', 'Voucher tidak ditemukan.');
         }
@@ -89,19 +103,17 @@ class MembershipController extends Controller
             return back()->with('error', 'Poin tidak cukup untuk mengklaim voucher ini.');
         }
 
-        // Kurangi poin dan simpan klaim voucher
-        DB::transaction(function () use ($user, $voucher) {
-            $userId = $user->ID_User ?? $user->id;
-            DB::table('user')
+        DB::transaction(function () use ($userId, $voucher) {
+            DB::table('users')
                 ->where('ID_User', $userId)
                 ->decrement('Poin_Loyalitas', $voucher->Poin_Dibutuhkan);
 
             if (Schema::hasTable('klaim_voucher')) {
                 DB::table('klaim_voucher')->insert([
-                    'ID_User'        => $userId,
-                    'ID_Voucher'     => $voucher->ID_Voucher,
-                    'Tanggal_Klaim'  => now()->toDateString(),
-                    'Status_Terpakai'=> 0,
+                    'ID_User'         => $userId,
+                    'ID_Voucher'      => $voucher->ID_Voucher,
+                    'Tanggal_Klaim'   => now()->toDateString(),
+                    'Status_Terpakai' => 0,
                 ]);
             }
         });

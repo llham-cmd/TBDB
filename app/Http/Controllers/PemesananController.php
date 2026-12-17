@@ -116,7 +116,11 @@ class PemesananController extends Controller
 
     public function riwayat(Request $request)
     {
-        $userId = Auth::id() ?? 1; // fallback 1 jika belum login saat testing
+        $userId = session('user_id');
+        if (!$userId) {
+            return redirect()->route('login');
+        }
+        
         $search = $request->query('q');
 
         $query = DB::table('pemesanan')
@@ -128,7 +132,7 @@ class PemesananController extends Controller
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('pemesanan.Kode_Booking', 'like', "%{$search}%")
-                  ->orWhere('paket.Nama_Paket', 'like', "%{$search}%");
+                    ->orWhere('paket.Nama_Paket', 'like', "%{$search}%");
             });
         }
 

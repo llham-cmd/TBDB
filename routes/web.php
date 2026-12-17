@@ -6,6 +6,14 @@ use App\Http\Controllers\PaketController;
 use App\Http\Controllers\Admin\AdminKatalogController;
 use App\Http\Controllers\Admin\AdminPaketController;
 use App\Http\Controllers\PemesananController;
+use App\Http\Controllers\AuthController;
+
+// ==================== AUTHENTIKASI ====================
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.proses');
+Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+Route::post('/register', [AuthController::class, 'register'])->name('register.proses');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // ==================== HALAMAN CUSTOMER ====================
 Route::get('/', [PaketController::class, 'beranda'])->name('home');

@@ -107,8 +107,7 @@
             </a>
 
             <div class="nav-links">
-                <a href="{{ route('home') }}" 
-                    class="{{ request()->routeIs('home') ? 'active' : '' }}">Beranda</a>
+                <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Beranda</a>
                 <a href="{{ route('katalog.index') }}"
                     class="{{ request()->routeIs('katalog.*') ? 'active' : '' }}">Katalog</a>
                 <a href="{{ route('paket.index') }}"
@@ -120,14 +119,39 @@
                     class="{{ request()->routeIs('riwayat.*') ? 'active' : '' }}">Riwayat Pesanan</a>
             </div>
 
-            <div>
-                @auth
-                    <a href="{{ auth()->user()->Role === 'admin' ? route('admin.paket.index') : '#' }}" class="btn-profil">
-                        {{ auth()->user()->Role === 'admin' ? 'Panel Admin' : 'Profil Saya' }}
-                    </a>
+            <div class="nav-right">
+                @if(session('user_id'))
+                    <div class="dropdown">
+                        <button class="btn dropdown-toggle d-flex align-items-center gap-2" type="button"
+                            id="dropdownProfil" data-bs-toggle="dropdown" aria-expanded="false"
+                            style="background-color: #FFFFFF; border: 1px solid #DCDFE2; color: var(--text-dark); font-size: 0.85rem; font-weight: 700; padding: 8px 16px; border-radius: 9px;">
+                            <span>{{ session('user_nama', 'Profil Saya') }}</span>
+                        </button>
+
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2" aria-labelledby="dropdownProfil"
+                            style="border-radius: 12px; min-width: 190px; padding: 8px;">
+                            <li>
+                                <a class="dropdown-item rounded-2 py-2 small fw-semibold" href="#">
+                                    Profil Saya
+                                </a>
+                            </li>
+                            <li>
+                                <form action="{{ route('logout') }}" method="POST">
+                                    @csrf
+                                    <button type="submit"
+                                        class="dropdown-item rounded-2 py-2 small fw-bold text-danger w-100 text-start">
+                                        Logout
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
                 @else
-                    <a href="/login" class="btn-profil">Profil Saya</a>
-                @endauth
+                    <a href="{{ route('login') }}" class="btn text-decoration-none"
+                        style="background-color: var(--btn-green); color: #FFFFFF; font-size: 0.85rem; font-weight: 700; padding: 8px 18px; border-radius: 9px;">
+                        Masuk
+                    </a>
+                @endif
             </div>
         </div>
     </nav>
