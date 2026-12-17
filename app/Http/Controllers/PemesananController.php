@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use App\Models\Paket;
+
+class PemesananController extends Controller
+{
+    public function create($id)
+    {
+        $paket = Paket::findOrFail($id);
+
+        // Sementara pakai array kosong dulu agar halaman & kalender langsung tampil
+        $tanggalBooked = [];
+        $tanggalLibur  = [];
+        $daftarVoucher = collect();
+
+        return view('customer.formulir-pemesanan', compact(
+            'paket',
+            'tanggalBooked',
+            'tanggalLibur',
+            'daftarVoucher'
+        ));
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'ID_Paket'           => 'required|exists:paket,ID_Paket',
+            'Tanggal_Pemotretan' => 'required|date|after_or_equal:' . now()->addDays(7)->toDateString(),
+            'Jam_Pemotretan'     => 'required',
+            'Lokasi_Pemotretan'  => 'required|string|max:255',
+            'Catatan'            => 'nullable|string',
+            'ID_Voucher'         => 'nullable|integer',
+        ]);
+
+        $paket = Paket::findOrFail($request->ID_Paket);
+
+        // Buat Kode Booking unik (contoh: TIF-20261217-ABCD)
+        $kodeBooking = 'TIF-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4));
+
+        // Simpan ke tabel pemesanan
+        $idPemesanan = DB::table('pemesanan')->insertGetId([
+            'Kode_Booking'       => $kodeBooking,
+            'ID_User'            => Auth::id() ?? 1, // sementara fallback 1 jika belum login
+            'ID_Paket'           => $paket->ID_Paket,
+            'ID_Voucher'         => $request->ID_Voucher ?: null,
+            'Tanggal_Pemotretan' => $request->Tanggal_Pemotretan,
+            'Jam_Pemotretan'     => $request->Jam_Pemotretan,
+            'Lokasi'             => $request->Lokasi_Pemotretan,
+            'Catatan'            => $request->Catatan,
+            'Total_Harga'        => $paket->Harga,
+            'Status_Pembayaran'  => 'Menunggu Pembayaran',
+            'Status_Pengerjaan'  => 'Menunggu Konfirmasi',
+            'created_at'         => now(),
+            'updated_at'         => now(),
+        ]);
+
+        // Di dalam fungsi store(), ganti bagian return paling bawah menjadi:
+        return redirect()->route('pemesanan.show', $idPemesanan)
+            ->with('success', "Pesanan berhasil dibuat! Kode Booking: {$kodeBooking}");
+    }
+
+    public function show($id)
+    {
+        $pesanan = DB::table('pemesanan')
+            ->join('paket', 'pemesanan.ID_Paket', '=', 'paket.ID_Paket')
+            ->where('pemesanan.ID_Pemesanan', $id)
+            ->select(
+                'pemesanan.*',
+                'paket.Nama_Paket',
+                'paket.Harga as Harga_Paket'
+            )
+            ->first();
+
+        abort_if(!$pesanan, 404, 'Data pesanan tidak ditemukan.');
+
+        // Hitung diskon otomatis dari selisih harga paket dan total harga
+        $diskon = max(0, $pesanan->Harga_Paket - $pesanan->Total_Harga);
+
+        return view('customer.rincian-pesanan', compact('pesanan', 'diskon'));
+    }
+
+    public function bayar($id)
+    {
+        $pesanan = DB::table('pemesanan')
+            ->where('ID_Pemesanan', $id)
+            ->first();
+
+        abort_if(!$pesanan, 404, 'Data pesanan tidak ditemukan.');
+
+        return view('customer.pembayaran', compact('pesanan'));
+    }
+
+    public function prosesBayar(Request $request, $id)
+    {
+        $request->validate([
+            'metode_pembayaran' => 'required|in:QRIS,Virtual Account,E-Wallet',
+        ]);
+
+        // Simulasi pembayaran berhasil -> ubah status jadi Lunas
+        DB::table('pemesanan')
+            ->where('ID_Pemesanan', $id)
+            ->update([
+                'Status_Pembayaran' => 'Lunas',
+                'updated_at'        => now(),
+            ]);
+
+        return redirect()->route('pemesanan.show', $id)
+            ->with('success', "Pembayaran via {$request->metode_pembayaran} berhasil diverifikasi. Status pesanan kini Lunas!");
+    }
+}

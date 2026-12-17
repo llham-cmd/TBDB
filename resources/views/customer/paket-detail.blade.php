@@ -190,9 +190,8 @@
                     <span class="spec-value">{{ $paket->Status_Aktif ? 'Tersedia' : 'Tidak Tersedia' }}</span>
                 </div>
 
-                <button type="button" class="btn-pesan-full" data-bs-toggle="modal" data-bs-target="#modalPesan">
-                    Pesan
-                </button>
+                <a href="{{ route('pemesanan.create', $paket->ID_Paket) }}" class="btn-pesan-full d-block text-center text-decoration-none">
+                    Pesan</a>
             </div>
         </div>
     </div>

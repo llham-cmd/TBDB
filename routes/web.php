@@ -5,6 +5,7 @@ use App\Http\Controllers\KatalogController;
 use App\Http\Controllers\PaketController;
 use App\Http\Controllers\Admin\AdminKatalogController;
 use App\Http\Controllers\Admin\AdminPaketController;
+use App\Http\Controllers\PemesananController;
 
 // ==================== HALAMAN CUSTOMER ====================
 Route::get('/', [PaketController::class, 'beranda'])->name('home');
@@ -14,6 +15,17 @@ Route::get('/katalog', [KatalogController::class, 'Get_All_Katalog'])->name('kat
 Route::get('/paket', [PaketController::class, 'index'])->name('paket.index');
 Route::get('/paket/rekomendasi', [PaketController::class, 'rekomendasi'])->name('paket.rekomendasi');
 Route::get('/paket/{id}', [PaketController::class, 'show'])->whereNumber('id')->name('paket.show');
+
+// Di dalam bagian HALAMAN CUSTOMER
+Route::get('/pemesanan/{id}', [PemesananController::class, 'create'])->whereNumber('id')->name('pemesanan.create');
+Route::post('/pemesanan', [PemesananController::class, 'store'])->name('pemesanan.store');
+
+// Halaman Formulir Pemesanan & Rincian Pesanan
+Route::get('/pemesanan/{id}', [PemesananController::class, 'create'])->whereNumber('id')->name('pemesanan.create');
+Route::post('/pemesanan', [PemesananController::class, 'store'])->name('pemesanan.store');
+Route::get('/pemesanan/rincian/{id}', [PemesananController::class, 'show'])->whereNumber('id')->name('pemesanan.show');
+Route::get('/pemesanan/bayar/{id}', [PemesananController::class, 'bayar'])->whereNumber('id')->name('pemesanan.bayar');
+Route::post('/pemesanan/bayar/{id}', [PemesananController::class, 'prosesBayar'])->whereNumber('id')->name('pemesanan.bayar.proses');
 
 // ==================== HALAMAN ADMIN ====================
 Route::prefix('admin')->name('admin.')->group(function () {
