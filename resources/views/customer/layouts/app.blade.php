@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Taman Indah Fotography')</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <style>
         :root {
             --bg-cream: #FAF8F5;
@@ -86,68 +88,59 @@
         }
 
         @media (max-width: 768px) {
-            .nav-links { display: none; }
+            .nav-links {
+                display: none;
+            }
         }
     </style>
 
     {{-- Tempat untuk CSS khusus tiap halaman --}}
     @stack('styles')
 </head>
+
 <body>
 
-<nav class="site-navbar">
-    <div class="container d-flex align-items-center justify-content-between">
-        <a href="{{ route('home') }}" class="brand-logo-text">
-            Taman <span>Indah</span> Fotography
-        </a>
-
-        <div class="nav-links">
-            <a href="{{ route('home') }}"
-               class="{{ request()->routeIs('home') ? 'active' : '' }}">
-                Beranda
+    <nav class="site-navbar">
+        <div class="container d-flex align-items-center justify-content-between">
+            <a href="{{ route('home') }}" class="brand-logo-text">
+                Taman <span>Indah</span> Fotography
             </a>
 
-            <a href="{{ route('katalog.index') }}"
-               class="{{ request()->routeIs('katalog.*') ? 'active' : '' }}">
-                Katalog
-            </a>
+            <div class="nav-links">
+                <a href="{{ route('home') }}" 
+                    class="{{ request()->routeIs('home') ? 'active' : '' }}">Beranda</a>
+                <a href="{{ route('katalog.index') }}"
+                    class="{{ request()->routeIs('katalog.*') ? 'active' : '' }}">Katalog</a>
+                <a href="{{ route('paket.index') }}"
+                    class="{{ request()->routeIs('paket.*') || request()->routeIs('pemesanan.*') ? 'active' : '' }}">Paket
+                    Layanan</a>
+                <a href="{{ route('membership.index') }}"
+                    class="{{ request()->routeIs('membership.*') ? 'active' : '' }}">Membership</a>
+                <a href="{{ route('riwayat.index') }}"
+                    class="{{ request()->routeIs('riwayat.*') ? 'active' : '' }}">Riwayat Pesanan</a>
+            </div>
 
-            <a href="{{ route('paket.index') }}"
-               class="{{ request()->routeIs('paket.*') ? 'active' : '' }}">
-                Paket Layanan
-            </a>
-
-            <a href="#"
-               class="{{ request()->routeIs('membership.*') ? 'active' : '' }}">
-                Membership
-            </a>
-
-            <a href="#"
-               class="{{ request()->routeIs('riwayat.*') ? 'active' : '' }}">
-                Riwayat Pesanan
-            </a>
+            <div>
+                @auth
+                    <a href="{{ auth()->user()->Role === 'admin' ? route('admin.paket.index') : '#' }}" class="btn-profil">
+                        {{ auth()->user()->Role === 'admin' ? 'Panel Admin' : 'Profil Saya' }}
+                    </a>
+                @else
+                    <a href="/login" class="btn-profil">Profil Saya</a>
+                @endauth
+            </div>
         </div>
+    </nav>
 
-        <div>
-            @auth
-                <a href="{{ auth()->user()->Role === 'admin' ? route('admin.paket.index') : '#' }}" class="btn-profil">
-                    {{ auth()->user()->Role === 'admin' ? 'Panel Admin' : 'Profil Saya' }}
-                </a>
-            @else
-                <a href="/login" class="btn-profil">Profil Saya</a>
-            @endauth
-        </div>
-    </div>
-</nav>
+    <main class="container py-5">
+        {{-- Tempat konten utama tiap halaman --}}
+        @yield('content')
+    </main>
 
-<main class="container py-5">
-    {{-- Tempat konten utama tiap halaman --}}
-    @yield('content')
-</main>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-{{-- Tempat untuk JavaScript khusus tiap halaman --}}
-@stack('scripts')
+    {{-- Tempat untuk JavaScript khusus tiap halaman --}}
+    @stack('scripts')
 </body>
+
 </html>

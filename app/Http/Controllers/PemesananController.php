@@ -113,4 +113,27 @@ class PemesananController extends Controller
         return redirect()->route('pemesanan.show', $id)
             ->with('success', "Pembayaran via {$request->metode_pembayaran} berhasil diverifikasi. Status pesanan kini Lunas!");
     }
+
+    public function riwayat(Request $request)
+    {
+        $userId = Auth::id() ?? 1; // fallback 1 jika belum login saat testing
+        $search = $request->query('q');
+
+        $query = DB::table('pemesanan')
+            ->join('paket', 'pemesanan.ID_Paket', '=', 'paket.ID_Paket')
+            ->where('pemesanan.ID_User', $userId)
+            ->select('pemesanan.*', 'paket.Nama_Paket')
+            ->orderByDesc('pemesanan.created_at');
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('pemesanan.Kode_Booking', 'like', "%{$search}%")
+                  ->orWhere('paket.Nama_Paket', 'like', "%{$search}%");
+            });
+        }
+
+        $riwayat = $query->get();
+
+        return view('customer.riwayat-pesanan', compact('riwayat', 'search'));
+    }
 }

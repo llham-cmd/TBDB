@@ -27,6 +27,17 @@ Route::get('/pemesanan/rincian/{id}', [PemesananController::class, 'show'])->whe
 Route::get('/pemesanan/bayar/{id}', [PemesananController::class, 'bayar'])->whereNumber('id')->name('pemesanan.bayar');
 Route::post('/pemesanan/bayar/{id}', [PemesananController::class, 'prosesBayar'])->whereNumber('id')->name('pemesanan.bayar.proses');
 
+use App\Http\Controllers\MembershipController;
+
+// Halaman Membership
+Route::get('/membership', [MembershipController::class, 'index'])->name('membership.index');
+Route::get('/membership/daftar', [MembershipController::class, 'daftar'])->name('membership.daftar');
+Route::post('/membership/daftar', [MembershipController::class, 'storeDaftar'])->name('membership.daftar.store');
+Route::post('/membership/klaim/{id}', [MembershipController::class, 'klaimVoucher'])->whereNumber('id')->name('membership.klaim');
+
+// Halaman Riwayat Pesanan
+Route::get('/riwayat-pesanan', [PemesananController::class, 'riwayat'])->name('riwayat.index');
+
 // ==================== HALAMAN ADMIN ====================
 Route::prefix('admin')->name('admin.')->group(function () {
     // Kelola Katalog
