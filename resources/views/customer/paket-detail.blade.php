@@ -1,228 +1,139 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $paket->Nama_Paket }} - Taman Indah Fotography</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-cream: #FAF8F5;
-            --navbar-bg: #F8F7F4;
-            --primary-dark: #183A2A;
-            --btn-green: #2B5B3F;
-            --btn-green-hover: #204630;
-            --sage-soft: #D8E4D6;
-            --text-dark: #1A1F1C;
-            --text-muted: #5F6862;
-            --border-soft: #E5E7E3;
-        }
+@extends('customer.layouts.app')
 
-        body {
-            background-color: var(--bg-cream);
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            color: var(--text-dark);
-            margin: 0;
-        }
+@section('title', $paket->Nama_Paket . ' - Taman Indah Fotography')
 
-        .site-navbar {
-            background-color: var(--navbar-bg);
-            border-bottom: 1px solid #ECEAE4;
-            padding: 16px 0;
-        }
+@push('styles')
+<style>
+    .back-link {
+        display: inline-block;
+        color: var(--btn-green);
+        text-decoration: none;
+        font-size: 0.86rem;
+        font-weight: 600;
+        margin-bottom: 20px;
+    }
 
-        .brand-logo-text {
-            font-size: 1.15rem;
-            font-weight: 800;
-            text-decoration: none;
-            color: var(--text-dark);
-        }
+    .back-link:hover {
+        text-decoration: underline;
+    }
 
-        .brand-logo-text span {
-            color: var(--btn-green);
-        }
+    .main-cover-box {
+        width: 100%;
+        height: 360px;
+        border-radius: 14px;
+        background-color: var(--sage-soft);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        margin-bottom: 14px;
+    }
 
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 28px;
-        }
+    .main-cover-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 
-        .nav-links a {
-            text-decoration: none;
-            font-size: 0.9rem;
-            font-weight: 500;
-            color: var(--text-dark);
-        }
+    .main-cover-box span {
+        color: #6B786F;
+        font-size: 0.85rem;
+    }
 
-        .nav-links a:hover,
-        .nav-links a.active {
-            color: var(--btn-green);
-            font-weight: 600;
-        }
+    .sub-photo-box {
+        width: 100%;
+        height: 92px;
+        border-radius: 10px;
+        background-color: var(--sage-soft);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #6B786F;
+        font-size: 0.8rem;
+        overflow: hidden;
+    }
 
-        .btn-profil {
-            background-color: #F6F6F3;
-            border: 1px solid #DCDFE2;
-            color: var(--text-dark);
-            font-weight: 700;
-            font-size: 0.86rem;
-            padding: 9px 22px;
-            border-radius: 9px;
-            text-decoration: none;
-        }
+    .sub-photo-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 
-        .back-link {
-            display: inline-block;
-            color: var(--btn-green);
-            text-decoration: none;
-            font-size: 0.86rem;
-            font-weight: 600;
-            margin-bottom: 20px;
-        }
+    .detail-card {
+        background-color: #FFFFFF;
+        border: 1px solid #EBECE8;
+        border-radius: 14px;
+        padding: 28px 30px;
+    }
 
-        .back-link:hover {
-            text-decoration: underline;
-        }
+    .category-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--btn-green);
+        margin-bottom: 6px;
+    }
 
-        .main-cover-box {
-            width: 100%;
-            height: 360px;
-            border-radius: 14px;
-            background-color: var(--sage-soft);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            margin-bottom: 14px;
-        }
+    .detail-title {
+        font-size: 1.75rem;
+        font-weight: 800;
+        margin-bottom: 4px;
+    }
 
-        .main-cover-box img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
+    .detail-price {
+        font-size: 1.35rem;
+        font-weight: 800;
+        margin-bottom: 14px;
+    }
 
-        .main-cover-box span {
-            color: #6B786F;
-            font-size: 0.85rem;
-        }
+    .detail-desc {
+        font-size: 0.88rem;
+        color: var(--text-muted);
+        line-height: 1.6;
+        margin-bottom: 22px;
+    }
 
-        .sub-photo-box {
-            width: 100%;
-            height: 92px;
-            border-radius: 10px;
-            background-color: var(--sage-soft);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #6B786F;
-            font-size: 0.8rem;
-            overflow: hidden;
-        }
+    .spec-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid #EFEFEF;
+        font-size: 0.86rem;
+    }
 
-        .sub-photo-box img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
+    .spec-label {
+        color: var(--text-muted);
+    }
 
-        .detail-card {
-            background-color: #FFFFFF;
-            border: 1px solid #EBECE8;
-            border-radius: 14px;
-            padding: 28px 30px;
-        }
+    .spec-value {
+        font-weight: 700;
+        color: var(--text-dark);
+    }
 
-        .category-label {
-            font-size: 0.78rem;
-            font-weight: 700;
-            color: var(--btn-green);
-            margin-bottom: 6px;
-        }
+    .btn-pesan-full {
+        width: 100%;
+        margin-top: 24px;
+        background-color: var(--btn-green);
+        border: none;
+        color: #FFFFFF;
+        font-weight: 700;
+        font-size: 0.92rem;
+        padding: 12px 20px;
+        border-radius: 9px;
+        transition: background-color 0.2s;
+    }
 
-        .detail-title {
-            font-size: 1.75rem;
-            font-weight: 800;
-            margin-bottom: 4px;
-        }
+    .btn-pesan-full:hover {
+        background-color: var(--btn-green-hover);
+    }
 
-        .detail-price {
-            font-size: 1.35rem;
-            font-weight: 800;
-            margin-bottom: 14px;
-        }
+    @media (max-width: 768px) {
+        .main-cover-box { height: 260px; }
+    }
+</style>
+@endpush
 
-        .detail-desc {
-            font-size: 0.88rem;
-            color: var(--text-muted);
-            line-height: 1.6;
-            margin-bottom: 22px;
-        }
-
-        .spec-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 0;
-            border-bottom: 1px solid #EFEFEF;
-            font-size: 0.86rem;
-        }
-
-        .spec-label {
-            color: var(--text-muted);
-        }
-
-        .spec-value {
-            font-weight: 700;
-            color: var(--text-dark);
-        }
-
-        .btn-pesan-full {
-            width: 100%;
-            margin-top: 24px;
-            background-color: var(--btn-green);
-            border: none;
-            color: #FFFFFF;
-            font-weight: 700;
-            font-size: 0.92rem;
-            padding: 12px 20px;
-            border-radius: 9px;
-            transition: background-color 0.2s;
-        }
-
-        .btn-pesan-full:hover {
-            background-color: var(--btn-green-hover);
-        }
-
-        @media (max-width: 768px) {
-            .nav-links { display: none; }
-            .main-cover-box { height: 260px; }
-        }
-    </style>
-</head>
-<body>
-
-<nav class="site-navbar">
-    <div class="container d-flex align-items-center justify-content-between">
-        <a href="{{ route('home') }}" class="brand-logo-text">
-            Taman <span>Indah</span> Fotography
-        </a>
-
-        <div class="nav-links">
-            <a href="{{ route('home') }}">Beranda</a>
-            <a href="{{ route('katalog.index') }}">Katalog</a>
-            <a href="{{ route('paket.index') }}" class="active">Paket Layanan</a>
-            <a href="#">Membership</a>
-            <a href="#">Riwayat Pesanan</a>
-        </div>
-
-        <a href="{{ route('admin.paket.index') }}" class="btn-profil">Profil Saya</a>
-    </div>
-</nav>
-
-<main class="container py-5">
+@section('content')
     <a href="{{ route('home') }}" class="back-link">Kembali ke Paket Layanan</a>
 
     <div class="row g-4 align-items-start">
@@ -285,26 +196,22 @@
             </div>
         </div>
     </div>
-</main>
 
-<div class="modal fade" id="modalPesan" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-4 border-0 p-2">
-            <div class="modal-header border-0">
-                <h5 class="modal-title fw-bold">Konfirmasi Pilihan Paket</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body text-muted">
-                Anda memilih <strong>{{ $paket->Nama_Paket }}</strong> dengan harga
-                <strong>Rp {{ number_format($paket->Harga, 0, ',', '.') }}</strong> ({{ $paket->Jumlah }} {{ $paket->Satuan }}).
-            </div>
-            <div class="modal-footer border-0">
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>
+    <div class="modal fade" id="modalPesan" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 p-2">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold">Konfirmasi Pilihan Paket</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-muted">
+                    Anda memilih <strong>{{ $paket->Nama_Paket }}</strong> dengan harga
+                    <strong>Rp {{ number_format($paket->Harga, 0, ',', '.') }}</strong> ({{ $paket->Jumlah }} {{ $paket->Satuan }}).
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>
+                </div>
             </div>
         </div>
     </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+@endsection
