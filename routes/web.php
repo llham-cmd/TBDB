@@ -10,6 +10,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminPesananController;
+use App\Http\Controllers\Admin\AdminLaporanController;
 
 // ==================== AUTHENTIKASI ====================
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -73,6 +74,11 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
 
     // Kelola Pesanan
     Route::get('/pesanan', [AdminPesananController::class, 'index'])->name('pesanan.index');
-Route::put('/pesanan/{id}/status', [AdminPesananController::class, 'updateStatus'])->name('pesanan.updateStatus');
-Route::patch('/pesanan/{id}/batalkan', [AdminPesananController::class, 'batalkan'])->name('pesanan.batalkan');
+    Route::put('/pesanan/{id}/status', [AdminPesananController::class, 'updateStatus'])->name('pesanan.updateStatus');
+    Route::patch('/pesanan/{id}/batalkan', [AdminPesananController::class, 'batalkan'])->name('pesanan.batalkan');
+
+    // Kelola Laporan
+    Route::get('/laporan', [AdminLaporanController::class, 'index'])->name('laporan.index');
+
+    
 });
