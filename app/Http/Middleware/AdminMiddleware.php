@@ -10,7 +10,7 @@ class AdminMiddleware
 {
     public function handle(Request $request, Closure $next)
     {
-        if (!Auth::check() || Auth::user()->Role !== 'admin') {
+        if (!session('user_id') || strtolower((string) session('user_role')) !== 'admin') {
             return redirect('/login')->with('error', 'Akses ditolak. Halaman ini khusus Admin.');
         }
 

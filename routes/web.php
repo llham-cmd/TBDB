@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AdminKatalogController;
 use App\Http\Controllers\Admin\AdminPaketController;
 use App\Http\Controllers\PemesananController;
 use App\Http\Controllers\AuthController;
+use App\Http\Middleware\AdminMiddleware;
 
 // ==================== AUTHENTIKASI ====================
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -47,7 +48,7 @@ Route::post('/membership/klaim/{id}', [MembershipController::class, 'klaimVouche
 Route::get('/riwayat-pesanan', [PemesananController::class, 'riwayat'])->name('riwayat.index');
 
 // ==================== HALAMAN ADMIN ====================
-Route::prefix('admin')->name('admin.')->group(function () {
+Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     // Kelola Katalog
     Route::get('/katalog', [AdminKatalogController::class, 'index'])->name('katalog.index');
     Route::post('/katalog', [AdminKatalogController::class, 'store'])->name('katalog.store');

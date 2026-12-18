@@ -19,7 +19,6 @@ class DatabaseSeeder extends Seeder
                 'No_HP'           => '081234567890',
                 'Alamat'          => 'Yogyakarta',
                 'Role'            => 'admin',
-                'Tipe_Membership' => 'Gold',
                 'Poin_Loyalitas'  => 500,
                 'created_at'      => now(),
                 'updated_at'      => now(),

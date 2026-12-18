@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('No_HP', 15);
             $table->text('Alamat')->nullable();
             $table->enum('Role', ['admin', 'customer'])->default('customer');
-            $table->enum('Tipe_Membership', ['Bronze', 'Silver', 'Gold'])->default('Bronze');
+            $table->enum('Tipe_Membership', ['Bronze', 'Silver', 'Gold'])->nullable()->default(null);
             $table->integer('Poin_Loyalitas')->default(0);
             $table->rememberToken();
             $table->timestamps();
