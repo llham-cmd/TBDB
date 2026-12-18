@@ -9,6 +9,7 @@ use App\Http\Controllers\PemesananController;
 use App\Http\Controllers\AuthController;
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminPesananController;
 
 // ==================== AUTHENTIKASI ====================
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -52,7 +53,7 @@ Route::get('/riwayat-pesanan', [PemesananController::class, 'riwayat'])->name('r
 Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     // Dashboard Admin
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
-    
+
     // Kelola Katalog
     Route::get('/katalog', [AdminKatalogController::class, 'index'])->name('katalog.index');
     Route::post('/katalog', [AdminKatalogController::class, 'store'])->name('katalog.store');
@@ -69,4 +70,9 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::post('/paket', [AdminPaketController::class, 'store'])->name('paket.store');
     Route::match(['put', 'patch'], '/paket/{id}', [AdminPaketController::class, 'update'])->whereNumber('id')->name('paket.update');
     Route::delete('/paket/{id}', [AdminPaketController::class, 'destroy'])->whereNumber('id')->name('paket.destroy');
+
+    // Kelola Pesanan
+    Route::get('/pesanan', [AdminPesananController::class, 'index'])->name('pesanan.index');
+Route::put('/pesanan/{id}/status', [AdminPesananController::class, 'updateStatus'])->name('pesanan.updateStatus');
+Route::patch('/pesanan/{id}/batalkan', [AdminPesananController::class, 'batalkan'])->name('pesanan.batalkan');
 });
