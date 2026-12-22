@@ -122,7 +122,7 @@
                 </div>
 
                 <div class="text-end mb-3">
-                    <a href="#" class="small text-decoration-underline" style="color:#2B5B3F;">Lupa password?</a>
+                    <a href="{{ route('password.request') }}" class="small text-decoration-underline" style="color:#2B5B3F;">Lupa password?</a>
                 </div>
 
                 <button type="submit" class="btn-submit">Masuk</button>

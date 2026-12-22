@@ -23,7 +23,11 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.proses');
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register'])->name('register.proses');
+Route::get('/lupa-password', [AuthController::class, 'showLupaPassword'])->name('password.request');
+Route::post('/lupa-password/cek-email', [AuthController::class, 'cekEmailLupaPassword'])->name('password.email');
+Route::post('/lupa-password/reset', [AuthController::class, 'resetPassword'])->name('password.update');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
 
 // ==================== HALAMAN CUSTOMER ====================
 Route::get('/', [PaketController::class, 'beranda'])->name('home');

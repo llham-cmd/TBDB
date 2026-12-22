@@ -88,4 +88,58 @@ class AuthController extends Controller
         session()->forget(['user_id', 'user_nama', 'user_role']);
         return redirect()->route('login');
     }
+
+    public function showLupaPassword()
+    {
+        return view('auth.lupa-password');
+    }
+
+    public function cekEmailLupaPassword(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+        ]);
+
+        $user = DB::table('users')->where('Email', $request->email)->first();
+
+        if (!$user) {
+            return back()
+                ->withInput()
+                ->withErrors(['email' => 'Email tidak terdaftar']);
+        }
+
+        // Simpan email yang terverifikasi di session untuk tahap 2
+        session(['reset_email' => $user->Email]);
+
+        return back()->with('step', 2);
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $email = session('reset_email');
+
+        if (!$email) {
+            return redirect()->route('password.request')
+                ->withErrors(['email' => 'Sesi pemulihan berakhir. Silakan cek email kembali.']);
+        }
+
+        $request->validate([
+            'password' => 'required|min:8|confirmed',
+        ], [
+            'password.min'       => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+        ]);
+
+        DB::table('users')
+            ->where('Email', $email)
+            ->update([
+                'Password'   => Hash::make($request->password),
+                'updated_at' => now(),
+            ]);
+
+        session()->forget('reset_email');
+
+        return redirect()->route('login')
+            ->with('success', 'Password berhasil diperbarui. Silakan masuk dengan password baru.');
+    }
 }
