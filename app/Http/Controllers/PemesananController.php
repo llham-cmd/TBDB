@@ -134,7 +134,16 @@ class PemesananController extends Controller
             'metode_pembayaran' => 'required|in:QRIS,Virtual Account,E-Wallet',
         ]);
 
-        // Simulasi pembayaran berhasil -> ubah status jadi Lunas
+        $pesanan = DB::table('pemesanan')
+            ->where('ID_Pemesanan', $id)
+            ->first();
+
+        abort_if(!$pesanan, 404, 'Data pesanan tidak ditemukan.');
+
+        // Cek apakah sebelumnya belum Lunas agar poin tidak double-increment
+        $belumLunas = $pesanan->Status_Pembayaran !== 'Lunas';
+
+        // 1. Update status pembayaran menjadi Lunas
         DB::table('pemesanan')
             ->where('ID_Pemesanan', $id)
             ->update([
@@ -142,8 +151,22 @@ class PemesananController extends Controller
                 'updated_at'        => now(),
             ]);
 
+        // 2. Tambah poin loyalitas otomatis (Rp 100.000 = 10 poin)
+        $poinDidapat = 0;
+        if ($belumLunas) {
+            $poinDidapat = (int) floor($pesanan->Total_Harga / 100000) * 10;
+
+            if ($poinDidapat > 0) {
+                DB::table('users')
+                    ->where('ID_User', $pesanan->ID_User)
+                    ->increment('Poin_Loyalitas', $poinDidapat);
+            }
+        }
+
+        $pesanPoin = $poinDidapat > 0 ? " Anda mendapatkan +{$poinDidapat} poin loyalitas." : '';
+
         return redirect()->route('pemesanan.show', $id)
-            ->with('success', "Pembayaran via {$request->metode_pembayaran} berhasil diverifikasi. Status pesanan kini Lunas!");
+            ->with('success', "Pembayaran via {$request->metode_pembayaran} berhasil diverifikasi. Status pesanan kini Lunas!{$pesanPoin}");
     }
 
     public function riwayat(Request $request)

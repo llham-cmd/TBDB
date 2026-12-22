@@ -12,6 +12,7 @@ use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminPesananController;
 use App\Http\Controllers\Admin\AdminLaporanController;
 use App\Http\Controllers\Admin\AdminJadwalController;
+use App\Http\Controllers\Admin\AdminMembershipController;
 
 
 // ==================== AUTHENTIKASI ====================
@@ -84,6 +85,13 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
 
     // Kelola Jadwal Libur
     Route::get('/jadwal', [AdminJadwalController::class, 'index'])->name('jadwal.index');
-Route::post('/jadwal', [AdminJadwalController::class, 'store'])->name('jadwal.store');
-    
+    Route::post('/jadwal', [AdminJadwalController::class, 'store'])->name('jadwal.store');
+
+    // Kelola Membership
+    Route::get('/membership', [AdminMembershipController::class, 'index'])->name('membership.index');
+    Route::put('/membership/level/{id}', [AdminMembershipController::class, 'updateLevel'])->name('membership.level.update');
+    Route::post('/membership/voucher', [AdminMembershipController::class, 'storeVoucher'])->name('membership.voucher.store');
+    Route::put('/membership/voucher/{id}', [AdminMembershipController::class, 'updateVoucher'])->name('membership.voucher.update');
+    Route::delete('/membership/voucher/{id}', [AdminMembershipController::class, 'destroyVoucher'])->name('membership.voucher.destroy');
+    Route::put('/membership/poin/{id}', [AdminMembershipController::class, 'updatePoin'])->name('membership.poin.update');
 });
