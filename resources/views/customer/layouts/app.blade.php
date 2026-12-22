@@ -61,30 +61,91 @@
             transition: color 0.2s;
         }
 
-        .nav-links a:hover {
+        .nav-links a:hover,
+        .nav-links a.active {
             color: var(--btn-green);
         }
 
         .nav-links a.active {
-            color: var(--btn-green);
             font-weight: 600;
         }
 
         .btn-profil {
-            background-color: #F6F6F3;
+            background-color: #FFFFFF;
             border: 1px solid #DCDFE2;
             color: var(--text-dark);
             font-weight: 700;
-            font-size: 0.86rem;
-            padding: 9px 22px;
+            font-size: 0.85rem;
+            padding: 8px 16px;
             border-radius: 9px;
             text-decoration: none;
-            transition: background-color 0.2s;
+            transition: all 0.2s ease;
         }
 
-        .btn-profil:hover {
-            background-color: #ECEEE9;
-            color: var(--text-dark);
+        .btn-profil:hover,
+        .btn-profil:focus,
+        .btn-profil.show {
+            background-color: #EAF2E8;
+            border-color: var(--btn-green);
+            color: var(--primary-dark);
+        }
+
+        .dropdown-item:hover,
+        .dropdown-item:focus,
+        .dropdown-item:active {
+            background-color: #EAF2E8 !important;
+            color: var(--primary-dark) !important;
+        }
+
+        .dropdown-item.text-danger:hover,
+        .dropdown-item.text-danger:focus {
+            background-color: #FDECEA !important;
+            color: #B02A37 !important;
+        }
+
+        /* Global override: Hilangkan warna biru bawaan Bootstrap */
+        .form-control:focus,
+        .form-select:focus,
+        .btn:focus,
+        .btn:focus-visible,
+        .form-check-input:focus {
+            border-color: var(--btn-green) !important;
+            box-shadow: 0 0 0 0.2rem rgba(43, 91, 63, 0.2) !important;
+            outline: none !important;
+        }
+
+        .form-control:hover,
+        .form-select:hover {
+            border-color: var(--btn-green);
+            background-color: #FBFCFA;
+            transition: all 0.2s ease;
+        }
+
+        .form-check-input:checked,
+        input[type="radio"]:checked,
+        input[type="checkbox"]:checked {
+            background-color: var(--btn-green) !important;
+            border-color: var(--btn-green) !important;
+            accent-color: var(--btn-green) !important;
+        }
+
+        .btn-theme-green {
+            background-color: var(--btn-green);
+            border: 1px solid var(--btn-green);
+            color: #FFFFFF;
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding: 8px 18px;
+            border-radius: 9px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-theme-green:hover,
+        .btn-theme-green:focus {
+            background-color: var(--primary-dark);
+            border-color: var(--primary-dark);
+            color: #FFFFFF;
         }
 
         @media (max-width: 768px) {
@@ -122,16 +183,15 @@
             <div class="nav-right">
                 @if(session('user_id'))
                     <div class="dropdown">
-                        <button class="btn dropdown-toggle d-flex align-items-center gap-2" type="button"
-                            id="dropdownProfil" data-bs-toggle="dropdown" aria-expanded="false"
-                            style="background-color: #FFFFFF; border: 1px solid #DCDFE2; color: var(--text-dark); font-size: 0.85rem; font-weight: 700; padding: 8px 16px; border-radius: 9px;">
+                        <button class="btn dropdown-toggle d-flex align-items-center gap-2 btn-profil" type="button"
+                            id="dropdownProfil" data-bs-toggle="dropdown" aria-expanded="false">
                             <span>{{ session('user_nama', 'Profil Saya') }}</span>
                         </button>
 
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2" aria-labelledby="dropdownProfil"
                             style="border-radius: 12px; min-width: 190px; padding: 8px;">
                             <li>
-                                <a class="dropdown-item rounded-2 py-2 small fw-semibold" href="#">
+                                <a class="dropdown-item rounded-2 py-2 small fw-semibold" href="{{ route('profil.index') }}">
                                     Profil Saya
                                 </a>
                             </li>
@@ -147,8 +207,7 @@
                         </ul>
                     </div>
                 @else
-                    <a href="{{ route('login') }}" class="btn text-decoration-none"
-                        style="background-color: var(--btn-green); color: #FFFFFF; font-size: 0.85rem; font-weight: 700; padding: 8px 18px; border-radius: 9px;">
+                    <a href="{{ route('login') }}" class="btn-theme-green">
                         Masuk
                     </a>
                 @endif

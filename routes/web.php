@@ -13,7 +13,10 @@ use App\Http\Controllers\Admin\AdminPesananController;
 use App\Http\Controllers\Admin\AdminLaporanController;
 use App\Http\Controllers\Admin\AdminJadwalController;
 use App\Http\Controllers\Admin\AdminMembershipController;
+use App\Http\Controllers\MembershipController;
 use App\Http\Controllers\Admin\AdminProfilController;
+use App\Http\Controllers\ProfilController;
+
 
 // ==================== AUTHENTIKASI ====================
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -42,8 +45,6 @@ Route::get('/pemesanan/rincian/{id}', [PemesananController::class, 'show'])->whe
 Route::get('/pemesanan/bayar/{id}', [PemesananController::class, 'bayar'])->whereNumber('id')->name('pemesanan.bayar');
 Route::post('/pemesanan/bayar/{id}', [PemesananController::class, 'prosesBayar'])->whereNumber('id')->name('pemesanan.bayar.proses');
 
-use App\Http\Controllers\MembershipController;
-
 // Halaman Membership
 Route::get('/membership', [MembershipController::class, 'index'])->name('membership.index');
 Route::get('/membership/daftar', [MembershipController::class, 'daftar'])->name('membership.daftar');
@@ -52,6 +53,12 @@ Route::post('/membership/klaim/{id}', [MembershipController::class, 'klaimVouche
 
 // Halaman Riwayat Pesanan
 Route::get('/riwayat-pesanan', [PemesananController::class, 'riwayat'])->name('riwayat.index');
+
+// Halaman Profil
+Route::get('/profil', [ProfilController::class, 'index'])->name('profil.index');
+Route::put('/profil', [ProfilController::class, 'updateProfil'])->name('profil.update');
+Route::put('/profil/password', [ProfilController::class, 'updatePassword'])->name('profil.password');
+
 
 // ==================== HALAMAN ADMIN ====================
 Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
