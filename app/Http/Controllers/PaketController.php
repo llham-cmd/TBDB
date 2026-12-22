@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Kategori;
 use App\Models\Paket;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PaketController extends Controller
 {
     public function beranda(Request $request)
     {
-        $daftarKategori = Kategori::orderBy('ID_Kategori')->get();$daftarPaket    = Paket::with('kategori')
+        $daftarKategori = Kategori::orderBy('ID_Kategori')->get();
+        $daftarPaket    = Paket::with('kategori')
             ->where('Status_Aktif', 1)
             ->orderBy('ID_Paket')
             ->get();
@@ -20,22 +22,22 @@ class PaketController extends Controller
 
     public function index(Request $request)
     {
-        $kategoriFilter =$request->query('kategori', 'semua');
-        $budgetMax      =$request->query('budget');
+        $kategoriFilter = $request->query('kategori', 'semua');
+        $budgetMax      = $request->query('budget');
 
         $daftarKategori = Kategori::orderBy('ID_Kategori')->get();
 
         $query = Paket::with('kategori')->where('Status_Aktif', 1);
 
-        if (!empty($kategoriFilter) &&$kategoriFilter !== 'semua') {
-            $query->where('ID_Kategori',$kategoriFilter);
+        if (!empty($kategoriFilter) && $kategoriFilter !== 'semua') {
+            $query->where('ID_Kategori', $kategoriFilter);
         }
 
         if (!empty($budgetMax) && is_numeric($budgetMax)) {
             $query->where('Harga', '<=', (float)$budgetMax);
         }
 
-        $daftarPaket =$query->orderBy('ID_Paket')->get();
+        $daftarPaket = $query->orderBy('ID_Paket')->get();
 
         return view('customer.paket', compact(
             'daftarKategori',
@@ -47,70 +49,80 @@ class PaketController extends Controller
 
     public function rekomendasi(Request $request)
     {
-        $kategoriFilter =$request->query('kategori', '');
-        $budgetMax      =$request->query('budget', '');
-        $durasiFilter   =$request->query('durasi', '');
+        $daftarKategori = DB::table('kategori')->orderBy('Nama_Kategori')->get();
 
-        $daftarKategori = Kategori::orderBy('ID_Kategori')->get();
+        $kategoriFilter = $request->query('kategori', 'semua');
+        $budgetMax      = $request->query('budget');
+        $durasiFilter   = $request->query('durasi');
 
-        $query = Paket::with('kategori')->where('Status_Aktif', 1);
+        $adaFilter = ($kategoriFilter && $kategoriFilter !== 'semua')
+            || $request->filled('budget')
+            || $request->filled('durasi');
 
-        if (!empty($kategoriFilter) &&$kategoriFilter !== 'semua') {
-            $query->where('ID_Kategori',$kategoriFilter);
+        $query = DB::table('paket')
+            ->leftJoin('kategori', 'paket.ID_Kategori', '=', 'kategori.ID_Kategori')
+            ->select('paket.*', 'kategori.Nama_Kategori');
+
+        if ($kategoriFilter && $kategoriFilter !== 'semua') {
+            $query->where('paket.ID_Kategori', $kategoriFilter);
         }
 
-        if (!empty($budgetMax) && is_numeric($budgetMax)) {
-            $query->where('Harga', '<=', (float)$budgetMax);
+        if ($request->filled('budget')) {
+            $query->where('paket.Harga', '<=', (int) $budgetMax);
         }
 
-        if (!empty($durasiFilter)) {$query->where(function ($q) use ($durasiFilter) {
-                $q->where('Jumlah', 'like', '\%' .$durasiFilter . '%')
-                  ->orWhere('Satuan', 'like', '%' . $durasiFilter . '%')
-                  ->orWhereRaw("CONCAT(Jumlah, ' ', Satuan) LIKE ?", ['%' . $durasiFilter . '%']);
-            });
+        if ($request->filled('durasi')) {
+            $query->where('paket.Deskripsi', 'like', "%{$durasiFilter}%");
         }
 
-        $paketRekomendasi = $query->orderBy('Harga', 'asc')->get();$tidakAdaHasil    = false;
+        $hasil = $query->orderBy('paket.Harga')->get();
+        $tidakAdaHasil = false;
 
-        if ($paketRekomendasi->isEmpty()) {$tidakAdaHasil = true;
-            $fallbackQuery = Paket::with('kategori')->where('Status_Aktif', 1);
+        if ($adaFilter && $hasil->isEmpty()) {
+            $tidakAdaHasil = true;
 
-            if (!empty($kategoriFilter) &&$kategoriFilter !== 'semua') {
-                $fallbackQuery->where('ID_Kategori',$kategoriFilter);
-            }
+            $fallbackQuery = DB::table('paket')
+                ->leftJoin('kategori', 'paket.ID_Kategori', '=', 'kategori.ID_Kategori')
+                ->select('paket.*', 'kategori.Nama_Kategori');
 
-            if (!empty($budgetMax) && is_numeric($budgetMax)) {
-                $fallbackQuery->orderByRaw('ABS(Harga - ?)', [(float)$budgetMax]);
+            if ($request->filled('budget')) {
+                $fallbackQuery->orderByRaw('ABS(paket.Harga - ?)', [(int) $budgetMax]);
             } else {
-                $fallbackQuery->orderBy('Harga', 'asc');
+                $fallbackQuery->orderBy('paket.Harga');
             }
 
-            $paketRekomendasi =$fallbackQuery->limit(4)->get();
-
-            if ($paketRekomendasi->isEmpty()) {$paketRekomendasi = Paket::with('kategori')
-                    ->where('Status_Aktif', 1)
-                    ->orderBy('Harga', 'asc')
-                    ->limit(4)
-                    ->get();
-            }
+            $hasil = $fallbackQuery->limit(4)->get();
         }
+
+        // Format agar $paket->kategori->Nama_Kategori tetap jalan di view Anda
+        $paketRekomendasi = $hasil->map(function ($p) {
+            $p->kategori = (object) ['Nama_Kategori' => $p->Nama_Kategori ?? 'Umum'];
+            return $p;
+        });
 
         return view('customer.rekomendasi', compact(
             'daftarKategori',
-            'paketRekomendasi',
             'kategoriFilter',
             'budgetMax',
             'durasiFilter',
+            'paketRekomendasi',
             'tidakAdaHasil'
         ));
     }
 
-    public function show(int $id)
+    public function show($id)
     {
-        $paket = Paket::with('kategori')
-            ->where('ID_Paket', $id)
-            ->firstOrFail();
+        $paket = DB::table('paket')
+            ->leftJoin('kategori', 'paket.ID_Kategori', '=', 'kategori.ID_Kategori')
+            ->where('paket.ID_Paket', $id)
+            ->select('paket.*', 'kategori.Nama_Kategori')
+            ->first();
 
-        return view('customer.paket-detail', compact('paket'));
+        abort_if(!$paket, 404, 'Paket tidak ditemukan.');
+
+        // Opsional: jika di view detail-paket.blade.php Anda memanggil $paket->kategori->Nama_Kategori
+        $paket->kategori = (object) ['Nama_Kategori' => $paket->Nama_Kategori ?? 'Umum'];
+
+        return view('customer.detail-paket', compact('paket'));
     }
 }
