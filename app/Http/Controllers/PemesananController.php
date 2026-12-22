@@ -10,13 +10,22 @@ use App\Models\Paket;
 
 class PemesananController extends Controller
 {
+
     public function create($id)
     {
         $paket = Paket::findOrFail($id);
 
-        // Sementara pakai array kosong dulu agar halaman & kalender langsung tampil
-        $tanggalBooked = [];
-        $tanggalLibur  = [];
+        // Ambil tanggal yang sudah dibooking (selain Dibatalkan)
+        $tanggalBooked = DB::table('pemesanan')
+            ->where('Status_Pembayaran', '!=', 'Dibatalkan')
+            ->pluck('Tanggal_Pemotretan')
+            ->toArray();
+
+        // Ambil tanggal libur/diblokir oleh Admin
+        $tanggalLibur = DB::table('jadwal_libur')
+            ->pluck('Tanggal')
+            ->toArray();
+
         $daftarVoucher = collect();
 
         return view('customer.formulir-pemesanan', compact(
@@ -37,6 +46,29 @@ class PemesananController extends Controller
             'Catatan'            => 'nullable|string',
             'ID_Voucher'         => 'nullable|integer',
         ]);
+
+        // Cek apakah tanggal diblokir/libur oleh admin
+        $isLibur = DB::table('jadwal_libur')
+            ->where('Tanggal', $request->Tanggal_Pemotretan)
+            ->exists();
+
+        if ($isLibur) {
+            return back()
+                ->withInput()
+                ->withErrors(['Tanggal_Pemotretan' => 'Maaf, tanggal tersebut sedang libur/diblokir oleh admin. Silakan pilih tanggal lain.']);
+        }
+
+        // Cek apakah tanggal sudah dibooking
+        $isBooked = DB::table('pemesanan')
+            ->where('Tanggal_Pemotretan', $request->Tanggal_Pemotretan)
+            ->where('Status_Pembayaran', '!=', 'Dibatalkan')
+            ->exists();
+
+        if ($isBooked) {
+            return back()
+                ->withInput()
+                ->withErrors(['Tanggal_Pemotretan' => 'Maaf, tanggal tersebut sudah dibooking. Silakan pilih tanggal lain.']);
+        }
 
         $paket = Paket::findOrFail($request->ID_Paket);
 
@@ -120,7 +152,7 @@ class PemesananController extends Controller
         if (!$userId) {
             return redirect()->route('login');
         }
-        
+
         $search = $request->query('q');
 
         $query = DB::table('pemesanan')

@@ -11,6 +11,8 @@ use App\Http\Middleware\AdminMiddleware;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminPesananController;
 use App\Http\Controllers\Admin\AdminLaporanController;
+use App\Http\Controllers\Admin\AdminJadwalController;
+
 
 // ==================== AUTHENTIKASI ====================
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -80,5 +82,8 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     // Kelola Laporan
     Route::get('/laporan', [AdminLaporanController::class, 'index'])->name('laporan.index');
 
+    // Kelola Jadwal Libur
+    Route::get('/jadwal', [AdminJadwalController::class, 'index'])->name('jadwal.index');
+Route::post('/jadwal', [AdminJadwalController::class, 'store'])->name('jadwal.store');
     
 });
