@@ -122,7 +122,7 @@ return new class extends Migration
         Schema::create('pemesanan', function (Blueprint $table) {
             $table->id('ID_Pemesanan');
             $table->string('Kode_Booking', 30)->unique();
-            $table->unsignedBigInteger('ID_User');
+            $table->unsignedBigInteger('ID_User')->nullable();
             $table->unsignedBigInteger('ID_Paket');
             $table->unsignedBigInteger('ID_Voucher')->nullable();
             $table->date('Tanggal_Pemotretan');

@@ -74,7 +74,7 @@ class AuthController extends Controller
             'Email'           => $request->email,
             'No_HP'           => $request->no_hp,
             'Password'        => Hash::make($request->password),
-            'Role'            => 'Customer',
+            'Role'            => 'customer',
             'Tipe_Membership' => null, // NULL = belum daftar membership
             'Poin_Loyalitas'  => 0,
         ]);

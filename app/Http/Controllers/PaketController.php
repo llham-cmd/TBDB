@@ -123,6 +123,6 @@ class PaketController extends Controller
         // Opsional: jika di view detail-paket.blade.php Anda memanggil $paket->kategori->Nama_Kategori
         $paket->kategori = (object) ['Nama_Kategori' => $paket->Nama_Kategori ?? 'Umum'];
 
-        return view('customer.detail-paket', compact('paket'));
+        return view('customer.paket-detail', compact('paket'));
     }
 }

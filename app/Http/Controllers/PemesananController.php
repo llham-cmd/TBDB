@@ -3,13 +3,29 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Models\Paket;
 
 class PemesananController extends Controller
 {
+    /**
+     * Pastikan hanya pemilik akun (jika login) atau tamu pembuat pesanan
+     * (via session guest_orders) yang bisa mengakses rincian/pembayaran.
+     */
+    private function cekAksesPesanan($pesanan): void
+    {
+        if ($pesanan->ID_User !== null) {
+            if ($pesanan->ID_User != session('user_id')) {
+                abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
+            }
+        } else {
+            $guestOrders = session('guest_orders', []);
+            if (!in_array($pesanan->ID_Pemesanan, $guestOrders)) {
+                abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
+            }
+        }
+    }
 
     public function create($id)
     {
@@ -72,13 +88,15 @@ class PemesananController extends Controller
 
         $paket = Paket::findOrFail($request->ID_Paket);
 
-        // Buat Kode Booking unik (contoh: TIF-20261217-ABCD)
+        // Buat Kode Booking unik (contoh: TIF-20261222-ABCD)
         $kodeBooking = 'TIF-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4));
+
+        $userId = session('user_id'); // null jika guest booking
 
         // Simpan ke tabel pemesanan
         $idPemesanan = DB::table('pemesanan')->insertGetId([
             'Kode_Booking'       => $kodeBooking,
-            'ID_User'            => Auth::id() ?? 1, // sementara fallback 1 jika belum login
+            'ID_User'            => $userId,
             'ID_Paket'           => $paket->ID_Paket,
             'ID_Voucher'         => $request->ID_Voucher ?: null,
             'Tanggal_Pemotretan' => $request->Tanggal_Pemotretan,
@@ -92,7 +110,11 @@ class PemesananController extends Controller
             'updated_at'         => now(),
         ]);
 
-        // Di dalam fungsi store(), ganti bagian return paling bawah menjadi:
+        // Jika tamu (belum login), simpan ID pesanan ke session agar tetap bisa buka rincian & bayar
+        if (!$userId) {
+            session()->push('guest_orders', $idPemesanan);
+        }
+
         return redirect()->route('pemesanan.show', $idPemesanan)
             ->with('success', "Pesanan berhasil dibuat! Kode Booking: {$kodeBooking}");
     }
@@ -110,6 +132,7 @@ class PemesananController extends Controller
             ->first();
 
         abort_if(!$pesanan, 404, 'Data pesanan tidak ditemukan.');
+        $this->cekAksesPesanan($pesanan);
 
         // Hitung diskon otomatis dari selisih harga paket dan total harga
         $diskon = max(0, $pesanan->Harga_Paket - $pesanan->Total_Harga);
@@ -124,6 +147,7 @@ class PemesananController extends Controller
             ->first();
 
         abort_if(!$pesanan, 404, 'Data pesanan tidak ditemukan.');
+        $this->cekAksesPesanan($pesanan);
 
         return view('customer.pembayaran', compact('pesanan'));
     }
@@ -139,6 +163,7 @@ class PemesananController extends Controller
             ->first();
 
         abort_if(!$pesanan, 404, 'Data pesanan tidak ditemukan.');
+        $this->cekAksesPesanan($pesanan);
 
         // Cek apakah sebelumnya belum Lunas agar poin tidak double-increment
         $belumLunas = $pesanan->Status_Pembayaran !== 'Lunas';
@@ -151,9 +176,9 @@ class PemesananController extends Controller
                 'updated_at'        => now(),
             ]);
 
-        // 2. Tambah poin loyalitas otomatis (Rp 100.000 = 10 poin)
+        // 2. Tambah poin loyalitas otomatis (Rp 100.000 = 10 poin) hanya jika user login / punya ID_User
         $poinDidapat = 0;
-        if ($belumLunas) {
+        if ($belumLunas && $pesanan->ID_User !== null) {
             $poinDidapat = (int) floor($pesanan->Total_Harga / 100000) * 10;
 
             if ($poinDidapat > 0) {
