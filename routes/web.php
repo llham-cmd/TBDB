@@ -13,7 +13,7 @@ use App\Http\Controllers\Admin\AdminPesananController;
 use App\Http\Controllers\Admin\AdminLaporanController;
 use App\Http\Controllers\Admin\AdminJadwalController;
 use App\Http\Controllers\Admin\AdminMembershipController;
-
+use App\Http\Controllers\Admin\AdminProfilController;
 
 // ==================== AUTHENTIKASI ====================
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -94,4 +94,9 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::put('/membership/voucher/{id}', [AdminMembershipController::class, 'updateVoucher'])->name('membership.voucher.update');
     Route::delete('/membership/voucher/{id}', [AdminMembershipController::class, 'destroyVoucher'])->name('membership.voucher.destroy');
     Route::put('/membership/poin/{id}', [AdminMembershipController::class, 'updatePoin'])->name('membership.poin.update');
+
+    // Kelola Profil Admin
+    Route::get('/profil', [AdminProfilController::class, 'index'])->name('profil.index');
+    Route::put('/profil', [AdminProfilController::class, 'updateProfil'])->name('profil.update');
+    Route::put('/profil/password', [AdminProfilController::class, 'updatePassword'])->name('profil.password');
 });
