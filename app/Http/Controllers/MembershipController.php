@@ -22,8 +22,34 @@ class MembershipController extends Controller
             return redirect()->route('membership.daftar');
         }
 
-        $level    = $user->Tipe_Membership;
-        $poin     = (int) ($user->Poin_Loyalitas ?? 0);
+        $poin = (int) ($user->Poin_Loyalitas ?? 0);
+
+        // Sinkronkan level dengan aturan tabel level_membership (sama seperti AdminMembershipController)
+        $level = $user->Tipe_Membership;
+        if (Schema::hasTable('level_membership')) {
+            $levels     = DB::table('level_membership')->orderBy('Syarat_Poin')->get();
+            $poinSilver = $levels->firstWhere('Nama_Level', 'Silver')->Syarat_Poin ?? 200;
+            $poinGold   = $levels->firstWhere('Nama_Level', 'Gold')->Syarat_Poin ?? 500;
+
+            if ($poin >= $poinGold) {
+                $level = 'Gold';
+            } elseif ($poin >= $poinSilver) {
+                $level = 'Silver';
+            } else {
+                $level = 'Bronze';
+            }
+
+            // Simpan kembali jika level berubah agar data di DB tetap sinkron
+            if ($level !== $user->Tipe_Membership) {
+                DB::table('users')
+                    ->where('ID_User', $userId)
+                    ->update([
+                        'Tipe_Membership' => $level,
+                        'updated_at'      => now(),
+                    ]);
+            }
+        }
+
         $totalTrx = DB::table('pemesanan')
             ->where('ID_User', $userId)
             ->where('Status_Pembayaran', 'Lunas')
@@ -31,7 +57,10 @@ class MembershipController extends Controller
 
         $vouchers = collect();
         if (Schema::hasTable('voucher')) {
-            $vouchers = DB::table('voucher')->get();
+            $vouchers = DB::table('voucher')
+                ->where('Status_Aktif', 1)
+                ->orderBy('Poin_Dibutuhkan')
+                ->get();
         }
 
         return view('customer.membership', compact('user', 'level', 'poin', 'totalTrx', 'vouchers'));
@@ -92,10 +121,13 @@ class MembershipController extends Controller
         }
 
         $user    = DB::table('users')->where('ID_User', $userId)->first();
-        $voucher = DB::table('voucher')->where('ID_Voucher', $id)->first();
+        $voucher = DB::table('voucher')
+            ->where('ID_Voucher', $id)
+            ->where('Status_Aktif', 1)
+            ->first();
 
         if (!$voucher) {
-            return back()->with('error', 'Voucher tidak ditemukan.');
+            return back()->with('error', 'Voucher tidak ditemukan atau sudah tidak aktif.');
         }
 
         $poinUser = (int) ($user->Poin_Loyalitas ?? 0);
@@ -114,6 +146,8 @@ class MembershipController extends Controller
                     'ID_Voucher'      => $voucher->ID_Voucher,
                     'Tanggal_Klaim'   => now()->toDateString(),
                     'Status_Terpakai' => 0,
+                    'created_at'      => now(),
+                    'updated_at'      => now(),
                 ]);
             }
         });

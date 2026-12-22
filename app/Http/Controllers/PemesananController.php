@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use App\Models\Paket;
 
@@ -43,6 +44,22 @@ class PemesananController extends Controller
             ->toArray();
 
         $daftarVoucher = collect();
+        $userId = session('user_id');
+
+        if ($userId && Schema::hasTable('klaim_voucher')) {
+            $daftarVoucher = DB::table('klaim_voucher')
+                ->join('voucher', 'klaim_voucher.ID_Voucher', '=', 'voucher.ID_Voucher')
+                ->where('klaim_voucher.ID_User', $userId)
+                ->where('klaim_voucher.Status_Terpakai', 0)
+                ->where('voucher.Status_Aktif', 1)
+                ->select(
+                    'klaim_voucher.ID_Klaim',
+                    'voucher.ID_Voucher',
+                    'voucher.Nama_Voucher',
+                    'voucher.Nominal_Diskon'
+                )
+                ->get();
+        }
 
         return view('customer.formulir-pemesanan', compact(
             'paket',
@@ -87,28 +104,59 @@ class PemesananController extends Controller
         }
 
         $paket = Paket::findOrFail($request->ID_Paket);
+        $userId = session('user_id'); // null jika guest booking
+
+        // Hitung potongan harga jika user memakai voucher yang sudah diklaim
+        $totalHarga       = $paket->Harga;
+        $idVoucherDipakai = null;
+        $idKlaimDipakai   = null;
+
+        if ($userId && $request->filled('ID_Voucher')) {
+            $klaim = DB::table('klaim_voucher')
+                ->join('voucher', 'klaim_voucher.ID_Voucher', '=', 'voucher.ID_Voucher')
+                ->where('klaim_voucher.ID_User', $userId)
+                ->where('klaim_voucher.ID_Voucher', $request->ID_Voucher)
+                ->where('klaim_voucher.Status_Terpakai', 0)
+                ->where('voucher.Status_Aktif', 1)
+                ->select('klaim_voucher.ID_Klaim', 'voucher.ID_Voucher', 'voucher.Nominal_Diskon')
+                ->first();
+
+            if ($klaim) {
+                $idVoucherDipakai = $klaim->ID_Voucher;
+                $idKlaimDipakai   = $klaim->ID_Klaim;
+                $totalHarga       = max(0, $paket->Harga - $klaim->Nominal_Diskon);
+            }
+        }
 
         // Buat Kode Booking unik (contoh: TIF-20261222-ABCD)
         $kodeBooking = 'TIF-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4));
-
-        $userId = session('user_id'); // null jika guest booking
 
         // Simpan ke tabel pemesanan
         $idPemesanan = DB::table('pemesanan')->insertGetId([
             'Kode_Booking'       => $kodeBooking,
             'ID_User'            => $userId,
             'ID_Paket'           => $paket->ID_Paket,
-            'ID_Voucher'         => $request->ID_Voucher ?: null,
+            'ID_Voucher'         => $idVoucherDipakai,
             'Tanggal_Pemotretan' => $request->Tanggal_Pemotretan,
             'Jam_Pemotretan'     => $request->Jam_Pemotretan,
             'Lokasi'             => $request->Lokasi_Pemotretan,
             'Catatan'            => $request->Catatan,
-            'Total_Harga'        => $paket->Harga,
+            'Total_Harga'        => $totalHarga,
             'Status_Pembayaran'  => 'Menunggu Pembayaran',
             'Status_Pengerjaan'  => 'Menunggu Konfirmasi',
             'created_at'         => now(),
             'updated_at'         => now(),
         ]);
+
+        // Tandai klaim voucher sudah terpakai
+        if ($idKlaimDipakai) {
+            DB::table('klaim_voucher')
+                ->where('ID_Klaim', $idKlaimDipakai)
+                ->update([
+                    'Status_Terpakai' => 1,
+                    'updated_at'      => now(),
+                ]);
+        }
 
         // Jika tamu (belum login), simpan ID pesanan ke session agar tetap bisa buka rincian & bayar
         if (!$userId) {

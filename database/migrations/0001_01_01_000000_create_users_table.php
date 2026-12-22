@@ -97,7 +97,7 @@ return new class extends Migration
         // 6. Tabel Voucher
         Schema::create('voucher', function (Blueprint $table) {
             $table->id('ID_Voucher');
-            $table->string('Kode_Voucher', 50)->unique();
+            $table->string('Kode_Voucher', 50)->nullable()->unique();
             $table->string('Nama_Voucher', 100);
             $table->integer('Poin_Dibutuhkan')->default(0);
             $table->decimal('Nominal_Diskon', 12, 2);

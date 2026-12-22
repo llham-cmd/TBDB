@@ -241,7 +241,7 @@
                                                     </div>
                                                     <div class="mb-3">
                                                         <label class="form-label fw-semibold small">Nominal Diskon (Rp)</label>
-                                                        <input type="number" name="Nominal_Diskon" class="form-control" value="{{ $v->Nominal_Diskon }}" min="0" required>
+                                                        <input type="number" name="Nominal_Diskon" value="{{ (int) $v->Nominal_Diskon }}" class="form-control" required min="0">
                                                     </div>
                                                     <div class="mb-3">
                                                         <label class="form-label fw-semibold small">Poin Dibutuhkan</label>
