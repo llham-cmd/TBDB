@@ -7,7 +7,6 @@ use App\Http\Controllers\Admin\AdminKatalogController;
 use App\Http\Controllers\Admin\AdminPaketController;
 use App\Http\Controllers\PemesananController;
 use App\Http\Controllers\AuthController;
-use App\Http\Middleware\AdminMiddleware;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminPesananController;
 use App\Http\Controllers\Admin\AdminLaporanController;
@@ -37,10 +36,6 @@ Route::get('/katalog', [KatalogController::class, 'Get_All_Katalog'])->name('kat
 Route::get('/paket', [PaketController::class, 'index'])->name('paket.index');
 Route::get('/paket/rekomendasi', [PaketController::class, 'rekomendasi'])->name('paket.rekomendasi');
 Route::get('/paket/{id}', [PaketController::class, 'show'])->whereNumber('id')->name('paket.show');
-
-// Di dalam bagian HALAMAN CUSTOMER
-Route::get('/pemesanan/{id}', [PemesananController::class, 'create'])->whereNumber('id')->name('pemesanan.create');
-Route::post('/pemesanan', [PemesananController::class, 'store'])->name('pemesanan.store');
 
 // Halaman Formulir Pemesanan & Rincian Pesanan
 Route::get('/pemesanan/{id}', [PemesananController::class, 'create'])->whereNumber('id')->name('pemesanan.create');

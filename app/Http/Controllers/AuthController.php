@@ -53,7 +53,7 @@ class AuthController extends Controller
     {
         $request->validate([
             'nama'     => 'required|string|max:100',
-            'email'    => 'required|email|unique:user,Email',
+            'email'    => 'required|email|unique:users,Email',
             'no_hp'    => 'required|digits_between:10,15',
             'password' => [
                 'required',
