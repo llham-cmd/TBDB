@@ -44,10 +44,7 @@ Route::get('/pemesanan/rincian/{id}', [PemesananController::class, 'show'])->whe
 Route::get('/pemesanan/bayar/{id}', [PemesananController::class, 'bayar'])->whereNumber('id')->name('pemesanan.bayar');
 Route::get('/pemesanan/bayar/{id}/cek-status', [PemesananController::class, 'cekStatus'])->whereNumber('id')->name('pemesanan.bayar.cek');
 Route::post('/midtrans/webhook', [PemesananController::class, 'webhook'])->name('midtrans.webhook');
-Route::post('/pemesanan/bayar/{id}', [PemesananController::class, 'prosesBayar'])->whereNumber('id')->name('pemesanan.bayar.proses');
-Route::get('/pemesanan/invoice/{id}', [PemesananController::class, 'invoice'])
-    ->whereNumber('id')
-    ->name('pemesanan.invoice');
+Route::get('/pemesanan/invoice/{id}', [PemesananController::class, 'invoice'])->whereNumber('id')->name('pemesanan.invoice');
     
 // Halaman Membership
 Route::get('/membership', [MembershipController::class, 'index'])->name('membership.index');
