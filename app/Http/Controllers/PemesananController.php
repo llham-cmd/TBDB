@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Paket;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use App\Models\Paket;
-use Illuminate\Support\Facades\Log;
 use Midtrans\Config as MidtransConfig;
 use Midtrans\Snap;
 use Midtrans\Transaction;
@@ -32,20 +32,61 @@ class PemesananController extends Controller
         }
     }
 
+    /**
+     * Ambil daftar tanggal libur/diblokir dari tabel jadwal (SRS)
+     * atau fallback ke jadwal_libur jika tabel tersebut yang digunakan.
+     */
+    private function getTanggalLibur(): array
+    {
+        if (Schema::hasTable('jadwal')) {
+            return DB::table('jadwal')
+                ->where('Status', 'blokir')
+                ->pluck('Tanggal')
+                ->toArray();
+        }
+
+        if (Schema::hasTable('jadwal_libur')) {
+            return DB::table('jadwal_libur')
+                ->pluck('Tanggal')
+                ->toArray();
+        }
+
+        return [];
+    }
+
+    /**
+     * Cek apakah suatu tanggal sedang libur/diblokir oleh Admin.
+     */
+    private function isTanggalLibur(string $tanggal): bool
+    {
+        if (Schema::hasTable('jadwal')) {
+            return DB::table('jadwal')
+                ->where('Tanggal', $tanggal)
+                ->where('Status', 'blokir')
+                ->exists();
+        }
+
+        if (Schema::hasTable('jadwal_libur')) {
+            return DB::table('jadwal_libur')
+                ->where('Tanggal', $tanggal)
+                ->exists();
+        }
+
+        return false;
+    }
+
     public function create($id)
     {
         $paket = Paket::findOrFail($id);
 
-        // Ambil tanggal yang sudah dibooking (selain Dibatalkan)
+        // Ambil tanggal yang sudah dibooking (selain Dibatalkan & Kadaluarsa/Gagal)
         $tanggalBooked = DB::table('pemesanan')
-            ->where('Status_Pembayaran', '!=', 'Dibatalkan')
+            ->whereNotIn('Status_Pembayaran', ['Dibatalkan', 'Kadaluarsa/Gagal'])
             ->pluck('Tanggal_Pemotretan')
             ->toArray();
 
         // Ambil tanggal libur/diblokir oleh Admin
-        $tanggalLibur = DB::table('jadwal_libur')
-            ->pluck('Tanggal')
-            ->toArray();
+        $tanggalLibur = $this->getTanggalLibur();
 
         $daftarVoucher = collect();
         $userId = session('user_id');
@@ -85,11 +126,7 @@ class PemesananController extends Controller
         ]);
 
         // Cek apakah tanggal diblokir/libur oleh admin
-        $isLibur = DB::table('jadwal_libur')
-            ->where('Tanggal', $request->Tanggal_Pemotretan)
-            ->exists();
-
-        if ($isLibur) {
+        if ($this->isTanggalLibur($request->Tanggal_Pemotretan)) {
             return back()
                 ->withInput()
                 ->withErrors(['Tanggal_Pemotretan' => 'Maaf, tanggal tersebut sedang libur/diblokir oleh admin. Silakan pilih tanggal lain.']);
@@ -98,7 +135,7 @@ class PemesananController extends Controller
         // Cek apakah tanggal sudah dibooking
         $isBooked = DB::table('pemesanan')
             ->where('Tanggal_Pemotretan', $request->Tanggal_Pemotretan)
-            ->where('Status_Pembayaran', '!=', 'Dibatalkan')
+            ->whereNotIn('Status_Pembayaran', ['Dibatalkan', 'Kadaluarsa/Gagal'])
             ->exists();
 
         if ($isBooked) {
@@ -107,7 +144,7 @@ class PemesananController extends Controller
                 ->withErrors(['Tanggal_Pemotretan' => 'Maaf, tanggal tersebut sudah dibooking. Silakan pilih tanggal lain.']);
         }
 
-        $paket = Paket::findOrFail($request->ID_Paket);
+        $paket  = Paket::findOrFail($request->ID_Paket);
         $userId = session('user_id'); // null jika guest booking
 
         // Hitung potongan harga jika user memakai voucher yang sudah diklaim
@@ -115,7 +152,7 @@ class PemesananController extends Controller
         $idVoucherDipakai = null;
         $idKlaimDipakai   = null;
 
-        if ($userId && $request->filled('ID_Voucher')) {
+        if ($userId && $request->filled('ID_Voucher') && Schema::hasTable('klaim_voucher')) {
             $klaim = DB::table('klaim_voucher')
                 ->join('voucher', 'klaim_voucher.ID_Voucher', '=', 'voucher.ID_Voucher')
                 ->where('klaim_voucher.ID_User', $userId)
@@ -132,7 +169,7 @@ class PemesananController extends Controller
             }
         }
 
-        // Buat Kode Booking unik (contoh: TIF-20261222-ABCD)
+        // Buat Kode Booking unik (contoh: TIF-20261224-ABCD)
         $kodeBooking = 'TIF-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4));
 
         // Simpan ke tabel pemesanan
@@ -192,7 +229,7 @@ class PemesananController extends Controller
         return view('customer.rincian-pesanan', compact('pesanan', 'diskon'));
     }
 
-   private function initMidtrans(): void
+    private function initMidtrans(): void
     {
         MidtransConfig::$serverKey    = (string) config('midtrans.server_key');
         MidtransConfig::$isProduction = (bool) config('midtrans.is_production', false);
@@ -292,7 +329,7 @@ class PemesananController extends Controller
                     'Status'            => 'pending',
                     'Waktu_Bayar'       => null,
                     'updated_at'        => now(),
-                    'created_at'        => $pembayaran->created_at ?? now(),
+                    'created_at'        => $pembayaran?->created_at ?? now(),
                 ]
             );
         }
