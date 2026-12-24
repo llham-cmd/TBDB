@@ -42,6 +42,8 @@ Route::get('/pemesanan/{id}', [PemesananController::class, 'create'])->whereNumb
 Route::post('/pemesanan', [PemesananController::class, 'store'])->name('pemesanan.store');
 Route::get('/pemesanan/rincian/{id}', [PemesananController::class, 'show'])->whereNumber('id')->name('pemesanan.show');
 Route::get('/pemesanan/bayar/{id}', [PemesananController::class, 'bayar'])->whereNumber('id')->name('pemesanan.bayar');
+Route::get('/pemesanan/bayar/{id}/cek-status', [PemesananController::class, 'cekStatus'])->whereNumber('id')->name('pemesanan.bayar.cek');
+Route::post('/midtrans/webhook', [PemesananController::class, 'webhook'])->name('midtrans.webhook');
 Route::post('/pemesanan/bayar/{id}', [PemesananController::class, 'prosesBayar'])->whereNumber('id')->name('pemesanan.bayar.proses');
 Route::get('/pemesanan/invoice/{id}', [PemesananController::class, 'invoice'])
     ->whereNumber('id')

@@ -1,6 +1,6 @@
 @extends('customer.layouts.app')
 
-@section('title', 'Pembayaran - Taman Indah Fotography')
+@section('title', 'Pembayaran - Taman Indah Fotografi')
 
 @push('styles')
 <style>
@@ -40,62 +40,47 @@
         font-size: 1.75rem;
         font-weight: 800;
         color: var(--text-dark);
-        margin-bottom: 22px;
+        margin-bottom: 18px;
         letter-spacing: -0.02em;
     }
 
-    .payment-section-title {
-        font-size: 0.8rem;
-        font-weight: 700;
-        color: var(--text-dark);
-        margin-bottom: 10px;
-    }
-
-    .method-option {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        width: 100%;
-        border: 1px solid #DCDFE2;
-        border-radius: 9px;
-        padding: 13px 15px;
-        margin-bottom: 10px;
-        cursor: pointer;
-        transition: border-color 0.15s, background-color 0.15s;
-        font-size: 0.88rem;
-        font-weight: 600;
-        color: var(--text-dark);
-    }
-
-    .method-option:hover {
-        border-color: var(--btn-green);
-        background-color: #F6F9F6;
-    }
-
-    .method-option input[type="radio"] {
-        accent-color: #1D6DF2;
-        width: 16px;
-        height: 16px;
-        cursor: pointer;
+    .payment-meta {
+        border-top: 1px solid #EFEFEF;
+        border-bottom: 1px solid #EFEFEF;
+        padding: 12px 0;
+        margin-bottom: 20px;
+        font-size: 0.84rem;
     }
 
     .btn-bayar-submit {
         width: 100%;
-        height: 44px;
-        margin-top: 12px;
-        background-color: #FFFFFF;
-        border: 1px solid #DCDFE2;
+        height: 46px;
+        background-color: var(--btn-green);
+        border: none;
         border-radius: 9px;
-        color: var(--text-dark);
+        color: #FFFFFF;
         font-weight: 700;
-        font-size: 0.9rem;
-        transition: all 0.2s;
+        font-size: 0.92rem;
+        transition: background-color 0.2s;
     }
 
     .btn-bayar-submit:hover {
-        background-color: var(--btn-green);
-        border-color: var(--btn-green);
-        color: #FFFFFF;
+        background-color: var(--btn-green-hover);
+    }
+
+    .btn-kembali {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 42px;
+        margin-top: 10px;
+        border: 1px solid #DCDFE2;
+        border-radius: 9px;
+        color: var(--text-dark);
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-decoration: none;
     }
 
     .payment-footer-note {
@@ -116,32 +101,71 @@
             <div class="payment-label-muted">Total pembayaran</div>
             <div class="payment-total">Rp {{ number_format($pesanan->Total_Harga, 0, ',', '.') }}</div>
 
-            <div class="payment-section-title">Pilih metode pembayaran</div>
+            <div class="payment-meta">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Kode Booking</span>
+                    <span class="fw-bold">{{ $pesanan->Kode_Booking }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Paket</span>
+                    <span class="fw-bold">{{ $pesanan->Nama_Paket }}</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">ID Transaksi</span>
+                    <span class="fw-semibold">{{ $orderId }}</span>
+                </div>
+            </div>
 
-            <form action="{{ route('pemesanan.bayar.proses', $pesanan->ID_Pemesanan) }}" method="POST">
-                @csrf
+            <div id="paymentFeedback" class="alert alert-warning py-2 small d-none mb-3"></div>
 
-                <label class="method-option">
-                    <input type="radio" name="metode_pembayaran" value="QRIS" checked>
-                    <span>QRIS</span>
-                </label>
-
-                <label class="method-option">
-                    <input type="radio" name="metode_pembayaran" value="Virtual Account">
-                    <span>Virtual Account</span>
-                </label>
-
-                <label class="method-option">
-                    <input type="radio" name="metode_pembayaran" value="E-Wallet">
-                    <span>E-Wallet</span>
-                </label>
-
-                <button type="submit" class="btn-bayar-submit">Bayar</button>
-            </form>
+            <button type="button" id="btnPayMidtrans" class="btn-bayar-submit">
+                Bayar Sekarang
+            </button>
+            <a href="{{ route('pemesanan.show', $pesanan->ID_Pemesanan) }}" class="btn-kembali">
+                Kembali ke Rincian Pesanan
+            </a>
 
             <p class="payment-footer-note">
+                Pembayaran diproses aman oleh Midtrans (QRIS, Virtual Account, atau E-Wallet).
                 Status berubah menjadi Lunas otomatis setelah pembayaran terverifikasi.
             </p>
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script src="{{ config('midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}"
+        data-client-key="{{ config('midtrans.client_key') }}"></script>
+<script>
+    const payButton = document.getElementById('btnPayMidtrans');
+    const feedback  = document.getElementById('paymentFeedback');
+    const cekUrl    = "{{ route('pemesanan.bayar.cek', $pesanan->ID_Pemesanan) }}";
+
+    function tampilkanPesan(teks, jenis = 'warning') {
+        feedback.className = `alert alert-${jenis} py-2 small mb-3`;
+        feedback.textContent = teks;
+    }
+
+    payButton.addEventListener('click', function () {
+        if (typeof window.snap === 'undefined') {
+            tampilkanPesan('Skrip Midtrans gagal dimuat. Periksa koneksi internet Anda.', 'danger');
+            return;
+        }
+
+        window.snap.pay(@json($snapToken), {
+            onSuccess: function () {
+                window.location.href = cekUrl;
+            },
+            onPending: function () {
+                window.location.href = cekUrl;
+            },
+            onError: function () {
+                tampilkanPesan('Pembayaran gagal diproses. Silakan coba kembali.', 'danger');
+            },
+            onClose: function () {
+                tampilkanPesan('Jendela pembayaran ditutup sebelum selesai. Klik Bayar Sekarang untuk melanjutkan.', 'warning');
+            }
+        });
+    });
+</script>
+@endpush

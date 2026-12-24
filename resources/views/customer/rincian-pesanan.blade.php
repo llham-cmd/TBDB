@@ -219,6 +219,11 @@
             {{ session('success') }}
         </div>
     @endif
+    @if(session('error'))
+        <div class="alert alert-danger rounded-3 mb-4">
+            {{ session('error') }}
+        </div>
+    @endif
 
     <h1 class="rincian-title">Rincian Pesanan</h1>
     <p class="kode-booking-text">Kode Booking: <strong>{{ $pesanan->Kode_Booking }}</strong></p>

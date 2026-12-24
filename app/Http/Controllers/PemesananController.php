@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use App\Models\Paket;
+use Illuminate\Support\Facades\Log;
+use Midtrans\Config as MidtransConfig;
+use Midtrans\Snap;
+use Midtrans\Transaction;
 
 class PemesananController extends Controller
 {
@@ -188,58 +192,254 @@ class PemesananController extends Controller
         return view('customer.rincian-pesanan', compact('pesanan', 'diskon'));
     }
 
+   private function initMidtrans(): void
+    {
+        MidtransConfig::$serverKey    = (string) config('midtrans.server_key');
+        MidtransConfig::$isProduction = (bool) config('midtrans.is_production', false);
+        MidtransConfig::$isSanitized  = (bool) config('midtrans.is_sanitized', true);
+        MidtransConfig::$is3ds        = (bool) config('midtrans.is_3ds', true);
+    }
+
     public function bayar($id)
     {
         $pesanan = DB::table('pemesanan')
-            ->where('ID_Pemesanan', $id)
+            ->join('paket', 'pemesanan.ID_Paket', '=', 'paket.ID_Paket')
+            ->leftJoin('users', 'pemesanan.ID_User', '=', 'users.ID_User')
+            ->where('pemesanan.ID_Pemesanan', $id)
+            ->select(
+                'pemesanan.*',
+                'paket.Nama_Paket',
+                'users.Nama as Nama_Pelanggan',
+                'users.Email as Email_Pelanggan',
+                'users.No_HP as No_HP_Pelanggan'
+            )
             ->first();
 
         abort_if(!$pesanan, 404, 'Data pesanan tidak ditemukan.');
         $this->cekAksesPesanan($pesanan);
 
-        return view('customer.pembayaran', compact('pesanan'));
-    }
-
-    public function prosesBayar(Request $request, $id)
-    {
-        $request->validate([
-            'metode_pembayaran' => 'required|in:QRIS,Virtual Account,E-Wallet',
-        ]);
-
-        $pesanan = DB::table('pemesanan')
-            ->where('ID_Pemesanan', $id)
-            ->first();
-
-        abort_if(!$pesanan, 404, 'Data pesanan tidak ditemukan.');
-        $this->cekAksesPesanan($pesanan);
-
-        // Cek apakah sebelumnya belum Lunas agar poin tidak double-increment
-        $belumLunas = $pesanan->Status_Pembayaran !== 'Lunas';
-
-        // 1. Update status pembayaran menjadi Lunas
-        DB::table('pemesanan')
-            ->where('ID_Pemesanan', $id)
-            ->update([
-                'Status_Pembayaran' => 'Lunas',
-                'updated_at'        => now(),
-            ]);
-
-        // 2. Tambah poin loyalitas otomatis (Rp 100.000 = 10 poin) hanya jika user login / punya ID_User
-        $poinDidapat = 0;
-        if ($belumLunas && $pesanan->ID_User !== null) {
-            $poinDidapat = (int) floor($pesanan->Total_Harga / 100000) * 10;
-
-            if ($poinDidapat > 0) {
-                DB::table('users')
-                    ->where('ID_User', $pesanan->ID_User)
-                    ->increment('Poin_Loyalitas', $poinDidapat);
-            }
+        if ($pesanan->Status_Pembayaran === 'Lunas') {
+            return redirect()->route('pemesanan.show', $id)
+                ->with('success', 'Pesanan ini sudah Lunas.');
         }
 
-        $pesanPoin = $poinDidapat > 0 ? " Anda mendapatkan +{$poinDidapat} poin loyalitas." : '';
+        $grossAmount = (int) round($pesanan->Total_Harga);
+        if ($grossAmount < 1) {
+            return redirect()->route('pemesanan.show', $id)
+                ->with('error', 'Nominal tagihan tidak valid untuk transaksi Midtrans.');
+        }
+
+        $pembayaran = DB::table('pembayaran')
+            ->where('ID_Pemesanan', $id)
+            ->first();
+
+        // Pakai ulang Snap Token jika masih pending & nominal sama
+        $statusGagal = ['expire', 'cancel', 'deny', 'failure'];
+        if (
+            $pembayaran &&
+            !empty($pembayaran->Snap_Token) &&
+            !in_array($pembayaran->Status, $statusGagal, true) &&
+            (int) round($pembayaran->Gross_Amount) === $grossAmount
+        ) {
+            $snapToken = $pembayaran->Snap_Token;
+            $orderId   = $pembayaran->Midtrans_Order_ID;
+        } else {
+            $this->initMidtrans();
+
+            $orderId = $pesanan->Kode_Booking . '-' . time();
+
+            $customerDetails = [
+                'first_name' => $pesanan->Nama_Pelanggan ?: 'Customer Taman Indah',
+            ];
+            if (!empty($pesanan->Email_Pelanggan)) {
+                $customerDetails['email'] = $pesanan->Email_Pelanggan;
+            }
+            if (!empty($pesanan->No_HP_Pelanggan)) {
+                $customerDetails['phone'] = $pesanan->No_HP_Pelanggan;
+            }
+
+            $params = [
+                'transaction_details' => [
+                    'order_id'     => $orderId,
+                    'gross_amount' => $grossAmount,
+                ],
+                'item_details' => [
+                    [
+                        'id'       => 'PKT-' . $pesanan->ID_Paket,
+                        'price'    => $grossAmount,
+                        'quantity' => 1,
+                        'name'     => Str::limit($pesanan->Nama_Paket, 50, ''),
+                    ],
+                ],
+                'customer_details' => $customerDetails,
+            ];
+
+            try {
+                $snapToken = Snap::getSnapToken($params);
+            } catch (\Throwable $e) {
+                Log::error('Midtrans Snap Token error: ' . $e->getMessage());
+                return redirect()->route('pemesanan.show', $id)
+                    ->with('error', 'Gagal terhubung ke layanan pembayaran Midtrans. Silakan coba lagi.');
+            }
+
+            DB::table('pembayaran')->updateOrInsert(
+                ['ID_Pemesanan' => $id],
+                [
+                    'Midtrans_Order_ID' => $orderId,
+                    'Snap_Token'        => $snapToken,
+                    'Metode_Pembayaran' => null,
+                    'Gross_Amount'      => $grossAmount,
+                    'Status'            => 'pending',
+                    'Waktu_Bayar'       => null,
+                    'updated_at'        => now(),
+                    'created_at'        => $pembayaran->created_at ?? now(),
+                ]
+            );
+        }
+
+        return view('customer.pembayaran', compact('pesanan', 'snapToken', 'orderId'));
+    }
+
+    public function cekStatus($id)
+    {
+        $pesanan = DB::table('pemesanan')->where('ID_Pemesanan', $id)->first();
+        abort_if(!$pesanan, 404, 'Data pesanan tidak ditemukan.');
+        $this->cekAksesPesanan($pesanan);
+
+        $pembayaran = DB::table('pembayaran')->where('ID_Pemesanan', $id)->first();
+        if (!$pembayaran) {
+            return redirect()->route('pemesanan.show', $id);
+        }
+
+        try {
+            $this->initMidtrans();
+            $status  = Transaction::status($pembayaran->Midtrans_Order_ID);
+            $payload = json_decode(json_encode($status), true) ?: [];
+
+            $poinDidapat = $this->terapkanStatusMidtrans($pembayaran, $payload);
+
+            if ($poinDidapat > 0) {
+                return redirect()->route('pemesanan.show', $id)
+                    ->with('success', "Pembayaran terverifikasi Lunas! Anda mendapatkan +{$poinDidapat} poin loyalitas.");
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Cek status Midtrans gagal: ' . $e->getMessage());
+        }
 
         return redirect()->route('pemesanan.show', $id)
-            ->with('success', "Pembayaran via {$request->metode_pembayaran} berhasil diverifikasi. Status pesanan kini Lunas!{$pesanPoin}");
+            ->with('success', 'Status pembayaran sedang diperbarui dari Midtrans.');
+    }
+
+    public function webhook(Request $request)
+    {
+        $payload     = $request->all();
+        $orderId     = (string) ($payload['order_id'] ?? '');
+        $statusCode  = (string) ($payload['status_code'] ?? '');
+        $grossAmount = (string) ($payload['gross_amount'] ?? '');
+        $signature   = (string) ($payload['signature_key'] ?? '');
+        $serverKey   = (string) config('midtrans.server_key');
+
+        if ($serverKey === '' || $orderId === '' || $signature === '') {
+            return response()->json(['message' => 'Payload tidak lengkap'], 400);
+        }
+
+        // Verifikasi signature SHA-512 asli dari Midtrans
+        $expectedSignature = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
+        if (!hash_equals($expectedSignature, $signature)) {
+            return response()->json(['message' => 'Invalid signature'], 403);
+        }
+
+        $pembayaran = DB::table('pembayaran')
+            ->where('Midtrans_Order_ID', $orderId)
+            ->first();
+
+        if (!$pembayaran) {
+            return response()->json(['message' => 'Transaksi tidak ditemukan'], 404);
+        }
+
+        if (abs((float) $grossAmount - (float) $pembayaran->Gross_Amount) > 0.01) {
+            return response()->json(['message' => 'Nominal tidak sesuai'], 422);
+        }
+
+        $this->terapkanStatusMidtrans($pembayaran, $payload);
+
+        return response()->json(['message' => 'OK']);
+    }
+
+    private function terapkanStatusMidtrans($pembayaran, array $payload): int
+    {
+        $trxStatus   = $payload['transaction_status'] ?? 'pending';
+        $fraudStatus = $payload['fraud_status'] ?? null;
+        $paymentType = $payload['payment_type'] ?? null;
+
+        // Format nama metode agar rapi di invoice
+        $metode = $paymentType;
+        if ($paymentType === 'bank_transfer' && !empty($payload['va_numbers'][0]['bank'])) {
+            $metode = 'VA ' . strtoupper($payload['va_numbers'][0]['bank']);
+        } elseif ($paymentType === 'echannel') {
+            $metode = 'Mandiri Bill';
+        } elseif ($paymentType === 'qris') {
+            $metode = 'QRIS';
+        } elseif ($paymentType) {
+            $metode = strtoupper(str_replace('_', ' ', $paymentType));
+        }
+
+        $statusPembayaranBaru = 'Menunggu Pembayaran';
+        if ($trxStatus === 'settlement' || ($trxStatus === 'capture' && ($fraudStatus === 'accept' || empty($fraudStatus)))) {
+            $statusPembayaranBaru = 'Lunas';
+        } elseif (in_array($trxStatus, ['deny', 'expire', 'cancel', 'failure'], true)) {
+            $statusPembayaranBaru = 'Kadaluarsa/Gagal';
+        }
+
+        $poinDidapat = 0;
+
+        DB::transaction(function () use ($pembayaran, $trxStatus, $metode, $payload, $statusPembayaranBaru, &$poinDidapat) {
+            $pesanan = DB::table('pemesanan')
+                ->where('ID_Pemesanan', $pembayaran->ID_Pemesanan)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$pesanan) {
+                return;
+            }
+
+            // Jangan timpa pesanan yang sudah Lunas dengan status lama/pending
+            if ($pesanan->Status_Pembayaran === 'Lunas' && $statusPembayaranBaru !== 'Lunas') {
+                return;
+            }
+
+            $belumLunas = $pesanan->Status_Pembayaran !== 'Lunas';
+
+            DB::table('pembayaran')
+                ->where('ID_Pembayaran', $pembayaran->ID_Pembayaran)
+                ->update([
+                    'Metode_Pembayaran' => $metode ? Str::limit($metode, 50, '') : $pembayaran->Metode_Pembayaran,
+                    'Status'            => $trxStatus,
+                    'Waktu_Bayar'       => $statusPembayaranBaru === 'Lunas'
+                        ? ($payload['settlement_time'] ?? $payload['transaction_time'] ?? now())
+                        : $pembayaran->Waktu_Bayar,
+                    'updated_at'        => now(),
+                ]);
+
+            DB::table('pemesanan')
+                ->where('ID_Pemesanan', $pesanan->ID_Pemesanan)
+                ->update([
+                    'Status_Pembayaran' => $statusPembayaranBaru,
+                    'updated_at'        => now(),
+                ]);
+
+            // Tambah poin loyalitas 1x saja saat berubah menjadi Lunas
+            if ($belumLunas && $statusPembayaranBaru === 'Lunas' && $pesanan->ID_User !== null) {
+                $poinDidapat = (int) floor($pesanan->Total_Harga / 100000) * 10;
+                if ($poinDidapat > 0) {
+                    DB::table('users')
+                        ->where('ID_User', $pesanan->ID_User)
+                        ->increment('Poin_Loyalitas', $poinDidapat);
+                }
+            }
+        });
+
+        return $poinDidapat;
     }
 
     public function invoice($id)
