@@ -43,7 +43,10 @@ Route::post('/pemesanan', [PemesananController::class, 'store'])->name('pemesana
 Route::get('/pemesanan/rincian/{id}', [PemesananController::class, 'show'])->whereNumber('id')->name('pemesanan.show');
 Route::get('/pemesanan/bayar/{id}', [PemesananController::class, 'bayar'])->whereNumber('id')->name('pemesanan.bayar');
 Route::post('/pemesanan/bayar/{id}', [PemesananController::class, 'prosesBayar'])->whereNumber('id')->name('pemesanan.bayar.proses');
-
+Route::get('/pemesanan/invoice/{id}', [PemesananController::class, 'invoice'])
+    ->whereNumber('id')
+    ->name('pemesanan.invoice');
+    
 // Halaman Membership
 Route::get('/membership', [MembershipController::class, 'index'])->name('membership.index');
 Route::get('/membership/daftar', [MembershipController::class, 'daftar'])->name('membership.daftar');

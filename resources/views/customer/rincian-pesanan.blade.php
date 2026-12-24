@@ -331,7 +331,7 @@
                 @endif
                 <div class="payment-note">QRIS, Virtual Account, atau E-Wallet via Midtrans.</div>
 
-                <a href="#" class="btn-invoice {{ $statusBayar !== 'Lunas' ? 'disabled' : '' }}">
+                <a href="{{ route('pemesanan.invoice', $pesanan->ID_Pemesanan) }}" class="btn-invoice {{ $statusBayar !== 'Lunas' ? 'disabled' : '' }}">
                     Cetak / Download Invoice
                 </a>
                 <div class="payment-note mb-0">

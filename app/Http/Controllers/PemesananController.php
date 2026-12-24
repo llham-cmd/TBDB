@@ -242,6 +242,37 @@ class PemesananController extends Controller
             ->with('success', "Pembayaran via {$request->metode_pembayaran} berhasil diverifikasi. Status pesanan kini Lunas!{$pesanPoin}");
     }
 
+    public function invoice($id)
+    {
+        $pesanan = DB::table('pemesanan')
+            ->join('paket', 'pemesanan.ID_Paket', '=', 'paket.ID_Paket')
+            ->leftJoin('users', 'pemesanan.ID_User', '=', 'users.ID_User')
+            ->leftJoin('voucher', 'pemesanan.ID_Voucher', '=', 'voucher.ID_Voucher')
+            ->leftJoin('pembayaran', 'pemesanan.ID_Pemesanan', '=', 'pembayaran.ID_Pemesanan')
+            ->where('pemesanan.ID_Pemesanan', $id)
+            ->select(
+                'pemesanan.*',
+                'paket.Nama_Paket',
+                'paket.Harga as Harga_Paket',
+                'users.Nama as Nama_Pelanggan',
+                'voucher.Nama_Voucher',
+                'pembayaran.Metode_Pembayaran',
+                'pembayaran.Waktu_Bayar'
+            )
+            ->first();
+
+        abort_if(!$pesanan, 404, 'Data pesanan tidak ditemukan.');
+        $this->cekAksesPesanan($pesanan);
+
+        // Hitung diskon otomatis dari selisih harga paket dan total harga
+        $diskon = max(0, $pesanan->Harga_Paket - $pesanan->Total_Harga);
+
+        // Nomor invoice otomatis berdasarkan ID & tahun (contoh: INV-2026-0001)
+        $noInvoice = 'INV-' . date('Y', strtotime($pesanan->created_at)) . '-' . str_pad($pesanan->ID_Pemesanan, 4, '0', STR_PAD_LEFT);
+
+        return view('customer.invoice', compact('pesanan', 'diskon', 'noInvoice'));
+    }
+
     public function riwayat(Request $request)
     {
         $userId = session('user_id');
